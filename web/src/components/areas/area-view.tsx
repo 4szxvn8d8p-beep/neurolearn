@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouteParams } from "@/lib/route-params";
 import { ChevronLeft, MessageCircleQuestion, Pencil, Trash2 } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { useApi } from "@/hooks/use-api";
@@ -25,7 +26,7 @@ import type { AreaDetail } from "@/types/api";
 type Tab = "material" | "topics" | "reviews";
 
 export function AreaView({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+  const { id } = useRouteParams(params);
   const { t, date, relDays } = useI18n();
   const router = useRouter();
   const search = useSearchParams();

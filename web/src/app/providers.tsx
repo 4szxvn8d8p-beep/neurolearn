@@ -7,9 +7,11 @@ import { ToastProvider } from "@/components/ui/toast";
 import { StatusProvider } from "@/components/layout/status";
 import { AppShell } from "@/components/layout/app-shell";
 import { GameProvider } from "@/components/game/game-provider";
+import { BrowserGate } from "@/components/layout/browser-gate";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
+    <BrowserGate>
     <AudienceProvider>
     <I18nProvider>
       <ToastProvider>
@@ -21,5 +23,6 @@ export function Providers({ children }: { children: ReactNode }) {
       </ToastProvider>
     </I18nProvider>
     </AudienceProvider>
+    </BrowserGate>
   );
 }

@@ -14,6 +14,7 @@ UI language: German first (English/French prepared for later).
 - Local file storage for uploaded learning material (`web/data/<app|demo|e2e>/uploads`, not in Git).
 - AI access only through `web/src/server/ai` provider interfaces (`AIProvider`). Default: browser model (WebLLM on WebGPU) that the server drives over `/api/ai/bridge` (the server builds prompts and validates replies; the browser only runs the model). Ollama stays selectable in the settings, loopback URLs only.
 - Source-aware retrieval (SQLite FTS5 first); never invent page numbers or citations.
+- Browser version for GitHub Pages (owner decision 2026-12-21): static export plus a service worker (`web/sw/`) that runs the same route handlers and services in the browser (SQLite WASM, IndexedDB). Keep server code portable: Node-only APIs only through the shimmed modules (`better-sqlite3`, `node:fs`, `node:path`, `node:crypto`, `next/server`). See `docs/ARCHITECTURE.md` "Browser-Version".
 - Tests: Vitest (`web/tests/unit`, `web/tests/integration`), Playwright (`web/tests/e2e`), reference tests (`reference/`, never modify).
 
 ## Engineering rules

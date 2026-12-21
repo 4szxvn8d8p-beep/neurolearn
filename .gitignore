@@ -6,6 +6,8 @@ node_modules/
 # Next.js / build
 .next/
 .next-e2e/
+.next-static/
+.next-static-e2e/
 test-results/
 playwright-report/
 out/

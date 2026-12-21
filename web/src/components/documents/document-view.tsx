@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { withBase } from "@/lib/base-path";
+import { useRouteParams } from "@/lib/route-params";
 import { ChevronLeft, ExternalLink, Info, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { useApi } from "@/hooks/use-api";
@@ -62,7 +64,7 @@ function Highlighted({ text, quote }: { text: string; quote: string | null }) {
 }
 
 export function DocumentView({ params }: { params: Promise<{ id: string; docId: string }> }) {
-  const { id, docId } = use(params);
+  const { id, docId } = useRouteParams(params);
   const search = useSearchParams();
   const { t, tk } = useI18n();
   const toast = useToast();
@@ -121,7 +123,7 @@ export function DocumentView({ params }: { params: Promise<{ id: string; docId: 
           <h1 className="break-words text-[1.625rem] font-bold">{doc.originalName}</h1>
           <p className="mt-1 text-muted">{t("docs.selected", { a: selected.size, b: doc.pages.length })}</p>
         </div>
-        <a href={`/api/documents/${docId}/file#page=${page?.pageNo ?? 1}`} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
+        <a href={withBase(`/api/documents/${docId}/file#page=${page?.pageNo ?? 1}`)} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
           <ExternalLink aria-hidden />
           {t("common.openOriginal")}
         </a>

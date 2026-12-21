@@ -50,5 +50,30 @@ Dienste  web/src/server/services/*      ← einzige Stelle mit Geschäftslogik u
 - Dokumentinhalte sind Daten: Sie werden im Prompt als `<passage>` markiert, Passage-Tags im Text werden entfernt, und jede Modellantwort durchläuft die Belegprüfung.
 - Es gibt keine Konten, kein Tracking und keine externen Schriften (Geist liegt lokal).
 
+## Browser-Version (GitHub Pages)
+Entscheid Owner 2026-12-21: Die App soll als GitHub Page laufen. GitHub Pages liefert nur statische Dateien, deshalb übernimmt im Browser ein **Service Worker** die Rolle des lokalen Servers. Die Schichten bleiben gleich, es wird kein Code doppelt geschrieben:
+
+```
+Seite (statischer Export, Next.js output: "export", Basis /neurolearn)
+   │  fetch /api/*  (unverändert)
+   ▼
+Service Worker  web/sw/entry.ts  (gebündelt mit esbuild: scripts/build-sw.mjs → sw.js)
+   │  dieselben Route Handler aus src/app/api (Tabelle sw/routes.generated.ts)
+   ▼
+Dienste, Domain, Retrieval, Belegprüfung, AIProvider  (unverändert)
+   ├── better-sqlite3 → sw/shims/better-sqlite3.ts  (offizielles SQLite-WASM inkl. FTS5/Trigram, Drizzle unverändert)
+   ├── node:fs        → sw/shims/fs.ts              (Speicher im RAM, gespiegelt in IndexedDB)
+   ├── node:path/crypto, next/server → kleine Ersatzmodule
+   └── PDF.js         läuft im Service Worker ohne eigenen Worker
+```
+
+- **Daten** bleiben in IndexedDB dieses Browsers (Datenbank-Abbild + hochgeladene PDFs). Gespeichert wird nach jeder Anfrage, die etwas geändert hat. Kein Austausch zwischen Geräten oder Browsern; «Website-Daten löschen» löscht den Lernstand.
+- **KI**: Die Prompts baut weiterhin der «Server» (jetzt der Service Worker), die Seite führt nur WebLLM über `/api/ai/bridge` aus. Ollama ist von der GitHub Page aus nur erreichbar, wenn Ollama diese Herkunft erlaubt (`OLLAMA_ORIGINS`).
+- **Seiten mit IDs** (`/areas/[id]` usw.) werden einmal mit dem Platzhalter `_` exportiert. Der Service Worker liefert diese Hülle für jede echte ID aus, die Komponenten lesen die IDs aus der Adresse (`src/lib/route-params.ts`).
+- **Erster Besuch**: `BrowserGate` registriert den Service Worker und lädt die Seite einmal neu, damit alle Anfragen über ihn laufen.
+- Die Host/Origin-Prüfung bleibt aktiv; der Service Worker setzt den eigenen Host als erlaubt. Fremde Seiten erreichen ihn nicht, weil ein Service Worker nur Anfragen seiner eigenen Seiten sieht.
+- Befehle (in `web/`): `npm run build:pages` (Build nach `.next-static`), `npm run preview:pages` (lokal wie GitHub Pages unter `http://127.0.0.1:4100/neurolearn/`), `npm run test:e2e:static` (E2E gegen die Browser-Version), `npm run deploy:pages` (Build und Push auf den Branch `gh-pages`).
+- Die lokale Server-Version (`npm run dev`) ist unverändert und bleibt der Standard für die Entwicklung.
+
 ## Barrierefreiheit
 Skip-Link, sichtbarer Fokus, vollständige Tastaturbedienung (Tabs und Segmente mit Pfeiltasten), `aria-live` für Coach, Feedback und Toasts, Fehler mit Text und Symbol, Skizzen und Diagramme mit Textalternative bzw. Tabelle, Grundschrift 17 px, `prefers-reduced-motion`, Ziele ≥ 36 px.

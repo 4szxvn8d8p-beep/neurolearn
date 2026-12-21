@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { withBase } from "@/lib/base-path";
+import { useRouteParams } from "@/lib/route-params";
 import { ArrowRight, CalendarDays, Check, ChevronLeft, CircleCheck, CircleX, ExternalLink, FileSearch, Lightbulb, Eye, ListChecks, Repeat2, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { useApi } from "@/hooks/use-api";
@@ -125,7 +127,7 @@ function SourceLinks({ areaId, source, quote }: { areaId: string; source: Source
         <FileSearch className="size-4" aria-hidden />
         {source.documentName}
       </Link>
-      <a href={`/api/documents/${source.documentId}/file#page=${source.pageNo}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">
+      <a href={withBase(`/api/documents/${source.documentId}/file#page=${source.pageNo}`)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">
         <ExternalLink className="size-4" aria-hidden />
         {t("common.openPage", { page: source.pageNo })}
       </a>
@@ -134,7 +136,7 @@ function SourceLinks({ areaId, source, quote }: { areaId: string; source: Source
 }
 
 export function LearnView({ params }: { params: Promise<{ sessionId: string }> }) {
-  const { sessionId } = use(params);
+  const { sessionId } = useRouteParams(params);
   const { data, error, reload, setData } = useApi<SessionView>(`/api/sessions/${sessionId}`);
   if (error) {
     return (

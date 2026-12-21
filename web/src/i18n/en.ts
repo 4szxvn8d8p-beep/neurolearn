@@ -2,6 +2,16 @@ import type { Messages } from "./de";
 
 export const en: Messages = {
   app: { name: "NeuroLearn", tagline: "Your adaptive learning coach", skip: "Skip to content" },
+  browser: {
+    preparing: "Getting NeuroLearn ready …",
+    preparingHint: "On the first visit the browser sets up the local database. This only takes a moment.",
+    unsupported: "This browser cannot run NeuroLearn.",
+    unsupportedHint: "NeuroLearn needs service workers and IndexedDB. Please open the page in a current Chrome, Edge or Firefox, not in a private window.",
+    failed: "NeuroLearn could not start.",
+    failedHint: "Reload the page. If it happens again, check that the browser may store site data.",
+    reload: "Reload",
+    note: "Browser version: your data stays in this browser on this device only.",
+  },
   nav: { today: "Today", areas: "Learning areas", profile: "Profile", settings: "Settings", main: "Main navigation", language: "Language" },
   common: {
     loading: "Loading …",

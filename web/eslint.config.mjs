@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // local build/test output and data
     ".next-e2e/**",
+    ".next-static/**",
+    ".next-static-e2e/**",
     "test-results/**",
     "playwright-report/**",
     "data/**",

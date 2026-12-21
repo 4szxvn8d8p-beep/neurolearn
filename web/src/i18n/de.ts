@@ -8,6 +8,16 @@ export const de = {
     tagline: "Dein adaptiver Lerncoach",
     skip: "Zum Inhalt springen",
   },
+  browser: {
+    preparing: "NeuroLearn wird vorbereitet …",
+    preparingHint: "Beim ersten Öffnen richtet der Browser die lokale Datenbank ein. Das dauert nur einen Moment.",
+    unsupported: "Dieser Browser kann NeuroLearn nicht ausführen.",
+    unsupportedHint: "NeuroLearn braucht Service Worker und IndexedDB. Bitte öffne die Seite in einem aktuellen Chrome, Edge oder Firefox und nicht im privaten Fenster.",
+    failed: "NeuroLearn konnte nicht starten.",
+    failedHint: "Lade die Seite neu. Wenn es wieder passiert, prüfe, ob der Browser Website-Daten speichern darf.",
+    reload: "Neu laden",
+    note: "Browser-Version: Deine Daten bleiben nur in diesem Browser auf diesem Gerät.",
+  },
   nav: {
     today: "Heute",
     areas: "Lernbereiche",

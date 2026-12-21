@@ -2,6 +2,16 @@ import type { Messages } from "./de";
 
 export const fr: Messages = {
   app: { name: "NeuroLearn", tagline: "Ton coach d’apprentissage adaptatif", skip: "Aller au contenu" },
+  browser: {
+    preparing: "Préparation de NeuroLearn …",
+    preparingHint: "À la première visite, le navigateur crée la base de données locale. Cela ne prend qu’un instant.",
+    unsupported: "Ce navigateur ne peut pas exécuter NeuroLearn.",
+    unsupportedHint: "NeuroLearn a besoin des service workers et d’IndexedDB. Ouvre la page dans un Chrome, Edge ou Firefox récent, pas dans une fenêtre privée.",
+    failed: "NeuroLearn n’a pas pu démarrer.",
+    failedHint: "Recharge la page. Si cela se reproduit, vérifie que le navigateur peut enregistrer les données du site.",
+    reload: "Recharger",
+    note: "Version navigateur : tes données restent uniquement dans ce navigateur, sur cet appareil.",
+  },
   nav: { today: "Aujourd’hui", areas: "Domaines", profile: "Profil", settings: "Réglages", main: "Navigation principale", language: "Langue" },
   common: {
     loading: "Chargement …",

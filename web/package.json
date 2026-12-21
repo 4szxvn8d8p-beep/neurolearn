@@ -18,12 +18,17 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
     "db:studio": "drizzle-kit studio",
-    "demo:start": "node scripts/next.mjs start --demo"
+    "demo:start": "node scripts/next.mjs start --demo",
+    "build:pages": "node scripts/build-pages.mjs",
+    "preview:pages": "node scripts/serve-static.mjs .next-static 4100 /neurolearn",
+    "test:e2e:static": "node scripts/build-pages.mjs --e2e && playwright test -c playwright.static.config.ts",
+    "deploy:pages": "node scripts/deploy-pages.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@hookform/resolvers": "^7.0.24",
     "@mlc-ai/web-llm": "^0.2.89",
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "better-sqlite3": "^13.2.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -52,7 +57,9 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
+    "buffer": "^6.0.3",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "jsdom": "^31.3.0",

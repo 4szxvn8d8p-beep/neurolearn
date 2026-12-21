@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { withBase } from "@/lib/base-path";
 import { ArrowUp, BookOpenCheck, Calculator, CircleHelp, ExternalLink, FileSearch, Quote, ShieldAlert, Trash2, WifiOff } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { api, ApiError } from "@/lib/api";
@@ -194,7 +195,7 @@ export function EvidenceCard({ areaId, e }: { areaId: string; e: CoachAnswer["ev
           <FileSearch className="size-4" aria-hidden />
           {t("common.openSource")}
         </Link>
-        <a href={`/api/documents/${e.documentId}/file#page=${e.pageNo}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">
+        <a href={withBase(`/api/documents/${e.documentId}/file#page=${e.pageNo}`)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-brand hover:underline">
           <ExternalLink className="size-4" aria-hidden />
           {t("common.openOriginal")}
         </a>
