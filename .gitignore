@@ -5,6 +5,9 @@ node_modules/
 
 # Next.js / build
 .next/
+.next-e2e/
+test-results/
+playwright-report/
 out/
 build/
 *.tsbuildinfo
@@ -16,16 +19,21 @@ playwright-report/
 test-results/
 blob-report/
 
-# local data – never commit (uploads, SQLite)
-data/*
-!data/.gitkeep
+# local data – never commit (uploads, SQLite, demo data)
+/data/
+web/data/*
+!web/data/.gitkeep
 *.sqlite
 *.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 *.db
+cache/
 
 # env / secrets
 .env
 .env*.local
+!.env.example
 
 # OS / IDE
 .DS_Store

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -e
-mkdir -p data/uploads
-[ -f .env.local ] || cp .env.example .env.local
+# The app lives in web/. The root install runs web's install via postinstall.
 if [ -f package.json ]; then
   npm install
-  npx playwright install --with-deps chromium || true
+  (cd web && npx playwright install --with-deps chromium) || true
+  npm run setup || true
 fi
-echo "NeuroLearn devcontainer ready. Start with: npm run dev"
+echo "NeuroLearn devcontainer ready. Start with: npm run dev  (or: npm run demo)"

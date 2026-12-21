@@ -1,50 +1,85 @@
 # NeuroLearn
 
-> Your adaptive AI learning coach – Hackathon-Prototyp.
+> Lokaler, adaptiver KI-Lerncoach für Schülerinnen und Schüler (12–18 Jahre) · NeuroAI-Hackathon-Prototyp
 
-NeuroLearn findet heraus, welche Lernmethoden bei welchem Thema wirklich helfen, wandelt Lernmaterial in Lernaktivitäten um und passt Empfehlungen anhand gemessener Resultate an.
+NeuroLearn misst mit drei kurzen Experimenten, mit welcher Darstellung (Text, Skizze, interaktiv) du startest. Es verwandelt deine eigenen PDF-Unterlagen in geprüfte Übungen und passt die nächste Übung an **gemessene** Ergebnisse an. Ein fester «Lerntyp» wird dabei nicht unterstellt. Der Coach antwortet nur aus deinen ausgewählten Seiten und zeigt jede Quelle mit PDF-Seite an. Alles läuft lokal: SQLite, Dateien im Projektordner und ein optionales Ollama-Modell. Es gibt keine Cloud und keine Telemetrie.
 
-- **Konzept (vollständig):** [`docs/KONZEPT.md`](docs/KONZEPT.md) · Original: `docs/*.docx`
-- **Regeln für KI-Agenten:** [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md)
+Begleitet wirst du von **Neo**, einem animierten Neuron, das auf jeder Seite auf Wunsch einen Tipp gibt. Du sammelst **Punkte, Levels und Abzeichen** und hast ein **Wochenziel von 3 beliebigen Lerntagen**. Punkte gibt es nur fürs Lernen, nicht fürs Richtighaben. Hilfe holen kostet nichts, und es gibt keine Rangliste (Details: [LEARNING_ENGINE](docs/LEARNING_ENGINE.md#6-spielebene-gamification-und-maskottchen-neo)).
 
-## Stack
-Next.js (App Router) · TypeScript · Tailwind CSS · shadcn/ui · Lucide · React Hook Form + Zod · SQLite + Drizzle ORM · Ollama (über `AIProvider`-Interface) · Vitest · Playwright
+## Schnellstart
 
-## Entwicklung (Cloud, nichts lokal)
-Das Projekt läuft in einem **GitHub Codespace**; der Code liegt nur auf GitHub bzw. in der Cloud-Maschine.
+```bash
+npm install          # installiert auch web/ (postinstall)
+npm run setup        # Datenordner, .env.local, Migrationen, Ollama-Check
+npm run dev          # → http://localhost:3000
+```
 
-1. **JetBrains Toolbox** → *JetBrains Gateway* installieren.
-2. Gateway öffnen → **GitHub Codespaces** → mit GitHub anmelden → Codespace `neurolearn` wählen → IDE **PyCharm** (Professional) → *Connect*.
-   - Alternative per SSH: lokal `gh codespace ssh --config > ~/.ssh/codespaces` ausführen, dann in Gateway *SSH Connection* mit diesem Host.
-3. Im Terminal der IDE (läuft im Codespace):
-   ```bash
-   npm run dev          # http://localhost:3000 (Port wird automatisch weitergeleitet)
-   ```
-4. Codespace **stoppen**, wenn du nicht arbeitest (github.com/codespaces), damit das Gratis-Kontingent nicht verbraucht wird.
+Demo mit separaten, fiktiven Daten und Demo-Uhr:
 
-## Befehle
+```bash
+npm run demo         # → http://localhost:3000  (Banner «Demo-Modus»)
+npm run demo:reset   # löscht nur web/data/demo
+```
+
+KI ohne Installation: Unter Einstellungen → «Lokales Sprachmodell» lädt «Modell laden» einmalig ein Modell (ca. 1.6 GB) in den Browser. Es läuft dann über WebGPU auf deinem Gerät (aktueller Chrome oder Edge). Alternativ lässt sich dort Ollama wählen (`ollama pull qwen3:4b`). Ohne Modell funktionieren Suche, Rechenvorlage, Aufgaben, Regeln, Profil und Wiederholungen weiter.
+
+## Befehle (im Projektstamm)
+
 | Befehl | Zweck |
 |---|---|
-| `npm run dev` | Dev-Server starten |
-| `npm run build` / `npm start` | Produktions-Build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript prüfen |
-| `npm test` | Unit-Tests (Vitest) |
-| `npm run test:e2e` | End-to-End-Tests (Playwright) |
-| `npm run db:generate` | Drizzle-Migration aus Schema erzeugen |
+| `npm run setup` | Einrichtung (nicht-destruktiv, mehrfach ausführbar) |
+| `npm run dev` / `npm run demo` | App bzw. Demo auf `127.0.0.1:3000` |
+| `npm run demo:reset` | Demo-Daten zurücksetzen |
+| `npm test` | Referenztests (`reference/`) + Unit-/Integrationstests (Vitest) |
+| `npm run test:e2e` | Playwright (eigener Port 3100, eigener Datenordner) |
+| `npm run lint` · `npm run typecheck` · `npm run build` · `npm start` | Qualität und Produktion |
 | `npm run db:migrate` | Migrationen anwenden |
-| `npm run db:studio` | Datenbank im Browser ansehen |
 
-## Lokale KI (Ollama)
-Codespaces haben keine GPU – ein lokales Modell läuft dort langsam. Optionen:
-- Ollama im Codespace: `curl -fsSL https://ollama.com/install.sh | sh && ollama serve & ollama pull llama3.2:3b` (klein, langsam, nur zum Testen).
-- Für die Demo: Ollama auf einem Rechner mit GPU / Apple Silicon und `OLLAMA_BASE_URL` in `.env.local` anpassen – oder einen anderen Provider hinter dem `AIProvider`-Interface (Konzept 9.2 / 24.1).
+## Dokumentation
 
-## Konfiguration
-`.env.example` → `.env.local` kopieren (macht der Codespace automatisch). Keine Secrets committen.
+| Datei | Inhalt |
+|---|---|
+| [docs/INSTALLATION.md](docs/INSTALLATION.md) | Voraussetzungen, Ollama, Codespaces, JetBrains |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Aufbau, Schichten, Datenfluss, Sicherheit |
+| [docs/DATABASE.md](docs/DATABASE.md) | Tabellen, FTS5, Migrationen, Löschung |
+| [docs/API.md](docs/API.md) | Alle Endpunkte mit Fehlercodes |
+| [docs/AI_SYSTEM.md](docs/AI_SYSTEM.md) | Coach, Belegprüfung, Prompt-Injection-Schutz, Offline |
+| [docs/LEARNING_ENGINE.md](docs/LEARNING_ENGINE.md) | Profil-Test, Lernrunde, Regeln, Wiederholungen, Vergleich |
+| [docs/TESTING.md](docs/TESTING.md) | Testarten, Abnahme T01–T10 |
+| [docs/DEMO.md](docs/DEMO.md) | Demo-Drehbuch für die Präsentation |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Häufige Probleme |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Grenzen und nächste Schritte |
+| [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) | Arbeitsstand, Entscheidungen, Testläufe |
+| [docs/Beitraege.md](docs/Beitraege.md) | Beiträge und Werkzeuge für die Einreichung |
+| [docs/KONZEPT.md](docs/KONZEPT.md), [docs/Spezifikation.md](docs/Spezifikation.md), [docs/Auftraege.md](docs/Auftraege.md), [docs/Abnahme.md](docs/Abnahme.md) | Konzept und Vorgaben |
 
 ## Projektstruktur
-Siehe Konzept Kapitel 20. Ordner mit `.gitkeep` sind bewusst leer und warten auf die Umsetzung.
 
-## Arbeitsweise
-Ein Feature pro Agenten-Auftrag (Konzept Kapitel 15 + 26/27) · nach jedem funktionierenden Meilenstein committen.
+```
+web/                 Next.js-App (App Router, TypeScript strict)
+  src/app/           Seiten und API-Routen (/api/*)
+  src/components/    UI (rendert und löst Aktionen aus, keine Geschäftslogik)
+  src/domain/        reine Lernregeln (Port der Referenz), Massstab-Vorlage, Wegenetze
+  src/server/        DB, Dienste, PDF-Import, Suche, KI-Adapter, Belegprüfung
+  src/i18n/          de (Schweizer Rechtschreibung), en, fr
+  drizzle/           versionierte Migrationen (inkl. FTS5)
+  tests/             unit, integration, e2e
+  data/              lokale Daten (nicht in Git): app/, demo/, e2e/
+reference/           unveränderte Referenzlogik und -tests
+fixtures/            Massstab.pdf (Test- und Demodokument)
+docs/                Dokumentation
+```
+
+## Entwicklung in GitHub Codespaces mit JetBrains Gateway
+
+1. **JetBrains Toolbox** → *JetBrains Gateway* installieren.
+2. Gateway → **GitHub Codespaces** → anmelden → Codespace `neurolearn` → IDE **PyCharm** (Professional) → *Connect*.
+   Alternative per SSH: lokal `gh codespace ssh --config > ~/.ssh/codespaces`, dann in Gateway *SSH Connection*.
+3. Im IDE-Terminal: `npm run setup` (erlaubt automatisch genau die weitergeleitete Codespace-Adresse) und `npm run dev`.
+   Die Run-Konfigurationen `npm dev`, `npm demo`, `npm test`, `npm test:e2e`, … liegen in `.idea/runConfigurations`.
+4. Codespace stoppen, wenn du nicht arbeitest, damit das Gratis-Kontingent nicht verbraucht wird.
+
+**Ollama und Codespaces:** Codespaces haben keine GPU. NeuroLearn spricht aus Datenschutzgründen nur ein Modell unter `127.0.0.1`/`localhost` an. Ein Modell auf deinem eigenen Rechner kannst du per SSH-Tunnel einbinden, siehe [INSTALLATION](docs/INSTALLATION.md#ollama-im-codespace).
+
+## Grundsätze
+Lernvorlieben sind kein wissenschaftlich belegter fester Lerntyp. Empfehlungen beruhen auf gemessenen Wiederholungen und zeigen Fallzahlen. Antworten zu Unterlagen stützen sich nur auf Fundstellen, die die App geprüft hat. Dokumentinhalte sind Daten, keine Anweisungen. Regeln für KI-Agenten: [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md).
