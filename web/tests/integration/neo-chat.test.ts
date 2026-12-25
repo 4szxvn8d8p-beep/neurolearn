@@ -71,7 +71,7 @@ describe("Neo chat", () => {
     const prompt = fakeCalls.at(-1)!;
     expect(prompt[0].content).toContain("You are Neo");
     expect(prompt[1].content).toContain("Learner: Ich heisse Mia");
-    expect(prompt[1].content).toContain("Current page: Heute");
+    expect(prompt[1].content).toContain("Current page: “Heute”");
   });
 
   it("course answers need verified quotes from the learner's pages", async () => {

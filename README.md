@@ -1,6 +1,6 @@
 # NeuroLearn
 
-> Lokaler, adaptiver KI-Lerncoach für Schülerinnen und Schüler (12–18 Jahre) · NeuroAI-Hackathon-Prototyp
+> Lokaler, adaptiver KI-Lerncoach für Schülerinnen und Schüler im US-Schulsystem (Grades 3–12) · NeuroAI-Hackathon-Prototyp
 
 NeuroLearn misst mit drei kurzen Experimenten, mit welcher Darstellung (Text, Skizze, interaktiv) du startest. Es verwandelt deine eigenen PDF-Unterlagen in geprüfte Übungen und passt die nächste Übung an **gemessene** Ergebnisse an. Ein fester «Lerntyp» wird dabei nicht unterstellt. Der Coach antwortet nur aus deinen ausgewählten Seiten und zeigt jede Quelle mit PDF-Seite an. Alles läuft lokal: SQLite, Dateien im Projektordner und ein optionales Ollama-Modell. Es gibt keine Cloud und keine Telemetrie.
 
@@ -66,7 +66,7 @@ web/                 Next.js-App (App Router, TypeScript strict)
   tests/             unit, integration, e2e
   data/              lokale Daten (nicht in Git): app/, demo/, e2e/
 reference/           unveränderte Referenzlogik und -tests
-fixtures/            Massstab.pdf (Test- und Demodokument)
+fixtures/            Map-Scale.pdf (US-Demodokument), Massstab.pdf (deutsches Testdokument)
 docs/                Dokumentation
 ```
 

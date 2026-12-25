@@ -48,7 +48,7 @@ describe("learning round (Auftrag 09)", () => {
     expect(view.questions).toHaveLength(5);
     const json = JSON.stringify(view);
     expect(json).not.toMatch(/"answer"|"optionId"|"pairs"|"steps"|"quote"|misconception/);
-    expect(view.facts).toMatchObject({ denominator: 25000, metersPerCm: 250, source: { pageNo: 1 } });
+    expect(view.facts).toMatchObject({ denominator: 25000, map: { unit: "cm", per: 250, ground: "m" }, source: { pageNo: 1 } });
     // the reference to the source is shown, the quote only after the answer
     expect(view.questions[0]).toMatchObject({ source: { documentName: "Massstab.pdf", pageNo: 1 } });
   });

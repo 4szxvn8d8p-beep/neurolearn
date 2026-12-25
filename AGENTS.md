@@ -4,8 +4,8 @@
 
 ## Product
 Build a local-first adaptive AI learning web app for a hackathon.
-Primary users: secondary-school students aged approximately 12–18.
-UI language: German first (English/French prepared for later).
+Primary users: students in the US school system: Elementary School (grades 3–5), Middle School (grades 6–8), High School (grades 9–12) (owner decision 2026-12-25).
+UI language: American English first; German and French selectable. US customary units (inches, feet, miles) in examples; metric material keeps working.
 
 ## Architecture
 - The app lives in `web/` (Next.js App Router + TypeScript strict). npm only – never mix with pnpm/yarn. Root `package.json` forwards scripts to `web/`.

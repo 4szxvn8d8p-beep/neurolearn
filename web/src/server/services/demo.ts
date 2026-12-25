@@ -3,6 +3,7 @@ import path from "node:path";
 import { eq, inArray } from "drizzle-orm";
 import { closeDb, getDb } from "../db/client";
 import { questions, sessions, settings, topics } from "../db/schema";
+import { DEFAULT_LOCALE } from "@/i18n";
 import { config } from "../config";
 import { AppError } from "../errors";
 import { setTestClock } from "../clock";
@@ -15,7 +16,7 @@ const SEED_KEY = "demo_seeded";
 const HOUR = 3600 * 1000;
 
 export function fixturePath(): string {
-  const candidates = [path.resolve("../fixtures/Massstab.pdf"), path.resolve("fixtures/Massstab.pdf"), path.resolve(process.cwd(), "../fixtures/Massstab.pdf")];
+  const candidates = [path.resolve("../fixtures/Map-Scale.pdf"), path.resolve("fixtures/Map-Scale.pdf"), path.resolve(process.cwd(), "../fixtures/Map-Scale.pdf")];
   const p = candidates.find((c) => fs.existsSync(c));
   if (!p) throw new AppError("fixture_missing", 500);
   return p;
@@ -40,18 +41,18 @@ export async function ensureDemoSeed() {
 }
 
 /**
- * A clearly labelled, fictitious example history ("Beispielverlauf") so the profile
+ * A clearly labelled, fictitious example history ("Example history") so the profile
  * charts can be explained. All sessions are marked prepared and never count
  * for the format comparison. The live demo creates its own area separately.
  */
 async function seedExampleHistory() {
   const db = getDb();
   if (db.select().from(settings).where(eq(settings.key, SEED_KEY)).get()) return;
-  const area = createArea({ title: "Beispielverlauf (fiktiv)", kind: "topic", description: "Vorbereitete Beispieldaten für die Vorführung. Zählen nicht für Vergleiche.", examAt: null }, { isExample: true });
+  const area = createArea({ title: "Example history (fictitious)", kind: "topic", description: "Prepared sample data for the demo. Does not count for comparisons.", examAt: null }, { isExample: true });
   const bytes = new Uint8Array(fs.readFileSync(fixturePath()));
-  const { document } = await importPdf(area.id, { name: "Massstab.pdf", bytes });
+  const { document } = await importPdf(area.id, { name: "Map-Scale.pdf", bytes });
   setSelectedPages(document.id, [1]);
-  await proposeTopics(area.id, { locale: "de" });
+  await proposeTopics(area.id, { locale: DEFAULT_LOCALE });
   const topic = db.select().from(topics).where(eq(topics.areaId, area.id)).get();
   if (!topic) throw new AppError("seed_failed", 500);
   updateTopic(topic.id, { status: "confirmed" });

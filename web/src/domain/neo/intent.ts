@@ -23,7 +23,7 @@ const RULES: Array<[NeoIntent, RegExp]> = [
   // own learning state first, so "Hallo, was steht heute an?" is about today
   ["date", /\b(welche[rs]? (tag|datum|wochentag)|der wievielte|wie spat|wie spaet|wieviel uhr|wie viel uhr|what day|what date|what time|which day|quel jour|quelle date|quelle heure)\b/],
   ["reviews", /\b(wiederhol\w*|repetition\w*|reviews?|revision\w*|reviser|faellig|fallig|due)\b/],
-  ["exams", /\b(pruefung\w*|prufung\w*|test am|exam\w*|examen\w*|controle\w*)\b/],
+  ["exams", /\b(pruefung\w*|prufung\w*|test am|exam\w*|next (test|quiz)|quiz(zes)?|midterms?|finals|examen\w*|controle\w*)\b/],
   ["week", /\b(wochenziel|wochen ?ziel|weekly goal|week goal|objectif (de la )?semaine|lerntage?|streak)\b/],
   ["progress", /\b(punkte|punkten|xp|level|stufe|abzeichen|badges?|points?|niveau|fortschritt\w*|progress|progres)\b/],
   ["start_format", /\b(startformat|start format|format de depart|lerntyp|learning type|type d apprentissage|welches format)\b/],

@@ -1,4 +1,4 @@
-import { translate, INTL, type Locale } from "@/i18n";
+import { quoted, translate, INTL, type Locale } from "@/i18n";
 import type { StatusIntent } from "@/domain/neo/intent";
 import { dashboard } from "./dashboard";
 import { gameState } from "./gamification";
@@ -66,7 +66,7 @@ export function statusAnswer(intent: StatusIntent, locale: Locale, tzOffsetMin =
     }
     case "reviews": {
       if (d.dueReviews.length) {
-        const list = d.dueReviews.slice(0, 3).map((r) => `«${r.topicTitle}»`).join(", ");
+        const list = d.dueReviews.slice(0, 3).map((r) => quoted(locale, r.topicTitle)).join(", ");
         return { text: tr(locale, "reviewsDue", { n: d.dueReviews.length, list }), link: link("/", "today") };
       }
       const next = d.upcomingReviews[0];
@@ -84,7 +84,7 @@ export function statusAnswer(intent: StatusIntent, locale: Locale, tzOffsetMin =
       return { text: `${weekLine(locale, tzOffsetMin)} ${tr(locale, "weekHow")}` };
     case "exams": {
       if (!d.exams.length) return { text: tr(locale, "examsNone"), link: link("/areas", "areas") };
-      const list = d.exams.map((e) => `«${e.title}» (${date(locale, e.examAt)})`).join(", ");
+      const list = d.exams.map((e) => `${quoted(locale, e.title)} (${date(locale, e.examAt)})`).join(", ");
       return { text: tr(locale, "exams", { list }) };
     }
     case "start_format": {

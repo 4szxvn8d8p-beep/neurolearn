@@ -11,6 +11,7 @@ import {
   dueAt as computeDueAt,
   parseScaleFacts,
   reasonFor,
+  mapUnitOf,
   scaleSet,
   verifyTask,
   type Action,
@@ -162,7 +163,7 @@ export function getSessionView(id: string) {
     },
     topic: { id: topic.id, title: topic.title, goal: topic.goal, origin: topic.origin },
     area: { id: area.id, title: area.title, kind: area.kind },
-    facts: facts ? { denominator: facts.facts.denominator, metersPerCm: facts.facts.metersPerCm, source: { documentId: facts.documentId, documentName: facts.documentName, pageNo: facts.pageNo } } : null,
+    facts: facts ? { denominator: facts.facts.denominator, map: mapUnitOf(facts.facts), source: { documentId: facts.documentId, documentName: facts.documentName, pageNo: facts.pageNo } } : null,
     questions: qs.map((q) => {
       const a = ats.find((x) => x.questionId === q.id);
       const usedHelp = helps.filter((h) => h.questionId === q.id).map((h) => h.kind);

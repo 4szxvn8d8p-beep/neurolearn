@@ -33,11 +33,14 @@ const STOP = new Set(
 const GLOSSARY: string[][] = [
   ["massstab", "scale", "echelle"],
   ["karte", "map", "carte"],
-  ["wanderkarte", "hiking", "randonnee"],
+  ["wanderkarte", "hiking", "trail", "randonnee"],
   ["übersichtskarte", "overview", "ensemble"],
   ["entfernung", "distance", "strecke"],
   ["meter", "metres", "meters", "metern"],
   ["zentimeter", "centimeter", "centimetre", "centimetres"],
+  ["inch", "inches", "zoll", "pouce", "pouces"],
+  ["feet", "fuss", "pieds"],
+  ["miles", "mile", "meilen"],
   ["natur", "nature", "terrain"],
   ["rechnen", "calculate", "calculer", "rechnest"],
 ];

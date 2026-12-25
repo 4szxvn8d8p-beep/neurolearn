@@ -78,8 +78,8 @@ test("age band junior: simpler wording, larger text, shorter test with three opt
 
   // back to the standard band for any later test
   await page.goto("/settings");
-  await page.getByRole("radio", { name: "12–14 Jahre" }).click();
-  await expect(page.getByText("Altersstufe gespeichert.")).toBeVisible();
+  await page.getByRole("radio", { name: "Middle School" }).click();
+  await expect(page.getByText("Schulstufe gespeichert.")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-age", "middle");
 });
 
@@ -87,7 +87,7 @@ test("existing profile without an age band is asked once on opening, then goes b
   await request.patch("/api/profile", { data: { ageGroup: null } });
   await page.goto("/");
   await page.waitForURL("**/welcome");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wie alt bist du?");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("In welche Schule gehst du?");
   await page.getByTestId("age-senior").click();
   await page.getByTestId("age-next").click();
   await page.waitForURL((u) => u.pathname === "/");

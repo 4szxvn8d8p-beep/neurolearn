@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BASE_PATH, IS_STATIC } from "@/lib/base-path";
-import { isLocale, translate, type Locale } from "@/i18n";
+import { DEFAULT_LOCALE, isLocale, LOCALE_STORAGE_KEY, translate, type Locale } from "@/i18n";
 import { paramsFromPath } from "@/lib/route-params";
 
 type State = "starting" | "ready" | "unsupported" | "failed";
@@ -14,8 +14,8 @@ type State = "starting" | "ready" | "unsupported" | "failed";
  */
 export function BrowserGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(() => (IS_STATIC ? "starting" : "ready"));
-  // browser language for this screen only (the app's own setting is not loaded yet); "de" when prerendering
-  const locale = useSyncExternalStore<Locale>(noSubscribe, browserLocale, () => "de");
+  // same start language as the app: the saved choice, otherwise English (also when prerendering)
+  const locale = useSyncExternalStore<Locale>(noSubscribe, savedLocale, () => DEFAULT_LOCALE);
 
   useEffect(() => {
     if (!IS_STATIC) return;
@@ -49,9 +49,9 @@ export function BrowserGate({ children }: { children: ReactNode }) {
 
 const noSubscribe = () => () => {};
 
-function browserLocale(): Locale {
-  const lang = navigator.language.slice(0, 2);
-  return isLocale(lang) ? lang : "de";
+function savedLocale(): Locale {
+  const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+  return isLocale(saved) ? saved : DEFAULT_LOCALE;
 }
 
 /**

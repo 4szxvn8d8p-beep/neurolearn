@@ -5,6 +5,10 @@ import { JUNIOR } from "./junior";
 
 export const LOCALES = ["de", "en", "fr"] as const;
 export type Locale = (typeof LOCALES)[number];
+/** US version (owner decision 2026-12-25): the app starts in American English. */
+export const DEFAULT_LOCALE: Locale = "en";
+/** localStorage key of the chosen language */
+export const LOCALE_STORAGE_KEY = "neurolearn.locale";
 export const MESSAGES: Record<Locale, Messages> = { de, en, fr };
 
 type Leaves<T, P extends string = ""> = {
@@ -25,11 +29,11 @@ export function lookup(messages: Messages, key: string): unknown {
 /** Wording variant: "junior" uses simpler texts for the youngest age band where they exist. */
 export type Variant = "standard" | "junior";
 
-/** Translates a key; unknown keys fall back to German, then to the key itself. */
+/** Translates a key; unknown keys fall back to English, then to the key itself. */
 export function translate(locale: Locale, key: string, params?: Params, variant: Variant = "standard"): string {
   let s: unknown = variant === "junior" ? (JUNIOR[locale] as Record<string, string | undefined>)[key] : undefined;
   if (typeof s !== "string") s = lookup(MESSAGES[locale], key);
-  if (typeof s !== "string") s = lookup(de, key);
+  if (typeof s !== "string") s = lookup(en, key);
   if (typeof s !== "string") return key;
   // "singular|plural" chosen by params.n (French treats 0 and 1 as singular)
   if ((s as string).includes("|") && params && typeof params.n === "number") {
@@ -39,4 +43,11 @@ export function translate(locale: Locale, key: string, params?: Params, variant:
   return params ? (s as string).replace(/\{(\w+)\}/g, (_, p) => (params[p] ?? `{${p}}`).toString()) : (s as string);
 }
 
-export const INTL: Record<Locale, string> = { de: "de-CH", en: "en-GB", fr: "fr-CH" };
+export const INTL: Record<Locale, string> = { de: "de-CH", en: "en-US", fr: "fr-CH" };
+
+const QUOTES: Record<Locale, readonly [string, string]> = { de: ["«", "»"], en: ["“", "”"], fr: ["« ", " »"] };
+/** Puts a text in the quotation marks of the interface language. */
+export function quoted(locale: Locale, text: string): string {
+  const [open, close] = QUOTES[locale];
+  return `${open}${text}${close}`;
+}

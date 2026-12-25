@@ -7,6 +7,7 @@ import { ArrowUp, BookOpenCheck, Calculator, CircleHelp, ExternalLink, FileSearc
 import { useI18n } from "@/i18n/provider";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { textLang } from "@/lib/text-lang";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/state";
@@ -179,7 +180,7 @@ export function EvidenceCard({ areaId, e }: { areaId: string; e: CoachAnswer["ev
   const { t } = useI18n();
   return (
     <figure className="rounded-[var(--radius-md)] border border-line bg-surface-2 p-3.5">
-      <blockquote className="flex gap-2 text-[0.9375rem] text-ink" lang="de">
+      <blockquote className="flex gap-2 text-[0.9375rem] text-ink" lang={textLang(e.quote)}>
         <Quote className="mt-0.5 size-4 shrink-0 text-hint" aria-hidden />
         <span>{e.quote}</span>
       </blockquote>
@@ -224,11 +225,11 @@ function CoachReply({ areaId, answer, onClarify }: { areaId: string; answer: Coa
               <Calculator className="size-4" aria-hidden />
               {t("coach.templateTitle")}
             </p>
-            <p className="mt-2 text-[0.9375rem]">{t("coach.calcStep", { d: num(answer.calculation.denominator), per: num(answer.calculation.metersPerCm) })}</p>
+            <p className="mt-2 text-[0.9375rem]">{t("coach.calcStep", { d: num(answer.calculation.denominator), unit: answer.calculation.mapUnit, per: `${num(answer.calculation.per)} ${answer.calculation.ground}` })}</p>
             <p className="mt-1 text-[1.25rem] font-bold" data-testid="coach-result">
               {answer.calculation.direction === "map_to_nature"
-                ? t("coach.calcToNature", { cm: num(answer.calculation.input.value), m: fmtQty(num, answer.calculation.result) })
-                : t("coach.calcToMap", { value: fmtQty(num, answer.calculation.input), cm: num(answer.calculation.result.value) })}
+                ? t("coach.calcToNature", { map: fmtQty(num, answer.calculation.input), real: fmtQty(num, answer.calculation.result) })
+                : t("coach.calcToMap", { real: fmtQty(num, answer.calculation.input), map: fmtQty(num, answer.calculation.result) })}
             </p>
           </div>
           {answer.evidence.map((e) => (

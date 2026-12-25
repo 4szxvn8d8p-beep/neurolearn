@@ -16,14 +16,14 @@ const sans = localFont({
 
 export const metadata: Metadata = {
   title: "NeuroLearn",
-  description: "Adaptiver, lokaler KI-Lerncoach für Schülerinnen und Schüler",
+  description: "Adaptive AI learning coach for elementary, middle and high school students. Runs on your own device.",
 };
 
 export const viewport: Viewport = { themeColor: "#132E43", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="de-CH" className={sans.variable} data-scroll-behavior="smooth">
+    <html lang="en-US" className={sans.variable} data-scroll-behavior="smooth">
       <body>
         <Providers>{children}</Providers>
       </body>

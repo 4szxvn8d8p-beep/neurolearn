@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { germanUi } from "./tests/e2e/german-ui";
 
 /**
  * Runs the E2E suite against the browser version (static export + service worker),
@@ -8,6 +9,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const PORT = 3200;
 
+// the app starts in English; the German suite chooses German first, us.spec.ts tests the default
 export default defineConfig({
   testDir: "./tests",
   testMatch: ["e2e/**/*.spec.ts", "e2e-static/**/*.spec.ts"],
@@ -20,7 +22,7 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   reporter: [["list"]],
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure", locale: "de-CH" },
+  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure", locale: "en-US", storageState: germanUi(`http://127.0.0.1:${PORT}`) },
   projects: [{ name: "chromium-static", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
   webServer: {
     command: `node scripts/serve-static.mjs .next-static-e2e ${PORT} ""`,

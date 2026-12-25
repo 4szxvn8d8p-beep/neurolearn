@@ -43,9 +43,9 @@ const env = Object.fromEntries(
 execFileSync(process.execPath, ["scripts/migrate.mjs"], { stdio: "inherit" });
 execFileSync(process.execPath, ["scripts/migrate.mjs", "--demo"], { stdio: "inherit" });
 
-const fixture = path.resolve("../fixtures/Massstab.pdf");
-if (fs.existsSync(fixture)) ok("Test-PDF fixtures/Massstab.pdf gefunden");
-else warn("fixtures/Massstab.pdf fehlt – die Demo braucht diese Datei.");
+const fixture = path.resolve("../fixtures/Map-Scale.pdf");
+if (fs.existsSync(fixture)) ok("Test-PDF fixtures/Map-Scale.pdf gefunden");
+else warn("fixtures/Map-Scale.pdf fehlt – die Demo braucht diese Datei.");
 
 const base = (env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/$/, "");
 const model = env.OLLAMA_MODEL || "qwen3:4b";

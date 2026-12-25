@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { quoted } from "@/i18n";
 import { useState } from "react";
 import { Calculator, Check, FileSearch, Layers, Pencil, Play, Plus, Repeat2, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
@@ -238,7 +239,7 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[0.875rem] italic text-muted">«{it.quote}»</p>
+                <p className="mt-2 text-[0.875rem] italic text-muted">{quoted(locale, it.quote)}</p>
                 <div className="mt-3 flex gap-2">
                   {it.status === "draft" ? (
                     <>

@@ -29,6 +29,9 @@ import { Mascot } from "@/components/mascot/mascot";
 import { notifyGame, useGame } from "@/components/game/game-provider";
 import { LevelBar } from "@/components/game/game-ui";
 import { XP } from "@/domain/gamification";
+import { parseAnswerNumber, type Unit } from "@/domain/learning";
+import { quoted } from "@/i18n";
+import { textLang } from "@/lib/text-lang";
 
 /** Neo reacts to an answer. Plain encouragement only: never extra hints. */
 function NeoFeedback({ correct, sure, position }: { correct: boolean; sure: boolean; position: number }) {
@@ -43,7 +46,6 @@ function NeoFeedback({ correct, sure, position }: { correct: boolean; sure: bool
   );
 }
 
-type Unit = "cm" | "m" | "km";
 type Source = { documentId: string; documentName: string; pageNo: number; chunkId: number } | null;
 type Step = { key: string; params: Record<string, number | string> };
 type PublicQ = {
@@ -73,6 +75,12 @@ type Feedback = {
 type HelpOut = { kind: "hint"; hintKey: string } | { kind: "evidence"; quote: string; source: Source } | { kind: "solution"; expected: Record<string, unknown>; steps: Step[]; correctLabel: string | null };
 
 const FORMATS = ["text", "diagram", "practice"] as const;
+
+/** Map length of a task in whole segments for the sketch (none for half inches or long distances). */
+function mapLength(q: PublicQ): number | undefined {
+  const n = q.params?.cm ?? q.params?.in;
+  return typeof n === "number" && Number.isInteger(n) && n <= 12 ? n : undefined;
+}
 
 function useFmt() {
   const { num, tk } = useI18n();
@@ -137,13 +145,14 @@ function SourceLinks({ areaId, source, quote }: { areaId: string; source: Source
 
 export function LearnView({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = useRouteParams(params);
+  const { t } = useI18n();
   const { data, error, reload, setData } = useApi<SessionView>(`/api/sessions/${sessionId}`);
   if (error) {
     return (
       <div className="space-y-4">
         <ErrorState error={error} onRetry={error.status === 404 ? undefined : reload} />
         <Link href="/" className="font-semibold text-brand hover:underline">
-          ← {"Heute"}
+          ← {t("nav.today")}
         </Link>
       </div>
     );
@@ -248,7 +257,7 @@ function Session({ view, onView, reload }: { view: SessionView; onView: (v: Sess
 }
 
 function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionView; q: PublicQ; total: number; onAnswered: () => void; onNext: () => void }) {
-  const { t, tk, num } = useI18n();
+  const { t, tk, num, locale } = useI18n();
   const { prompt, answerText, qty } = useFmt();
   const [choice, setChoice] = useState<string | null>(null);
   const [value, setValue] = useState("");
@@ -280,19 +289,18 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
     return () => document.removeEventListener("visibilitychange", vis);
   }, []);
 
-  const per = view.facts?.metersPerCm ?? 0;
-  const cm = typeof q.params?.cm === "number" ? (q.params.cm as number) : undefined;
+  const segments = mapLength(q);
 
   const answer = useMemo((): Record<string, unknown> | null => {
     if (q.kind === "choice") return choice ? { optionId: choice } : null;
     if (q.kind === "item") return choice !== null ? { index: Number(choice) } : null;
     if (q.kind === "number") {
-      const n = Number(value.replace(/['’\s]/g, "").replace(",", "."));
-      return value.trim() && Number.isFinite(n) ? { value: n } : null;
+      const n = parseAnswerNumber(value, locale);
+      return n === null ? null : { value: n };
     }
     const complete = (q.left ?? []).every((l) => pairs[l.id]);
     return complete ? { pairs } : null;
-  }, [q, choice, value, pairs]);
+  }, [q, choice, value, pairs, locale]);
 
   const submit = async () => {
     if (!answer) {
@@ -342,7 +350,7 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
       {/* reviews test retention: no explanation before the answer */}
       {view.facts && !result && view.session.kind !== "review" ? (
         <div className="mt-5">
-          <Explanation format={view.session.format} per={per} cm={cm} />
+          <Explanation format={view.session.format} map={view.facts.map} segments={segments} />
         </div>
       ) : null}
 
@@ -431,8 +439,8 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
                   </p>
                 ) : h.kind === "evidence" ? (
                   <div className="space-y-2">
-                    <blockquote className="italic" lang="de">
-                      «{h.quote}»
+                    <blockquote className="italic" lang={textLang(h.quote)}>
+                      {quoted(locale, h.quote)}
                     </blockquote>
                     <SourceLinks areaId={view.area.id} source={h.source} quote={h.quote} />
                   </div>
@@ -465,11 +473,11 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
           {!result.correct && result.confidence && result.confidence >= 4 ? <p className="font-semibold text-warm">{t("learn.sureWrongNote")}</p> : null}
           {result.misconception ? <p className="prose-measure text-[1.0625rem] font-semibold">{tk(result.misconception)}</p> : null}
           {!result.correct ? <p className="font-semibold">{t("learn.correctAnswer", { value: result.solution.correctLabel ?? expectedText(result.expected) })}</p> : null}
-          {view.facts && cm && cm <= 12 ? <ScaleBar n={cm} per={per} /> : null}
+          {view.facts && segments ? <ScaleBar n={segments} map={view.facts.map} /> : null}
           <Steps steps={result.solution.steps ?? []} title={t("learn.steps")} />
           {result.solution.quote ? (
-            <blockquote className="border-l-4 border-hint/40 pl-3 text-[0.9375rem] italic text-ink-soft" lang="de">
-              «{result.solution.quote}»
+            <blockquote className="border-l-4 border-hint/40 pl-3 text-[0.9375rem] italic text-ink-soft" lang={textLang(result.solution.quote)}>
+              {quoted(locale, result.solution.quote)}
             </blockquote>
           ) : null}
           <SourceLinks areaId={view.area.id} source={result.solution.source ?? q.source} quote={result.solution.quote} />
@@ -631,7 +639,7 @@ function Summary({ view, qs, reload }: { view: SessionView; qs: PublicQ[]; reloa
           </div>
           {view.facts ? (
             <div className="mt-4">
-              <ScaleBar n={typeof ceQ.params?.cm === "number" ? (ceQ.params.cm as number) : 4} per={view.facts.metersPerCm} />
+              <ScaleBar n={mapLength(ceQ) ?? 4} map={view.facts.map} />
             </div>
           ) : null}
           <div className="mt-4">

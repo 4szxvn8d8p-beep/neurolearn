@@ -1,5 +1,6 @@
 "use client";
 
+import { textLang } from "@/lib/text-lang";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -181,7 +182,7 @@ export function DocumentView({ params }: { params: Promise<{ id: string; docId: 
             {page.charCount === 0 ? (
               <p className="mt-4 text-muted">{t("doc.noText")}</p>
             ) : (
-              <div className="prose-measure mt-4 whitespace-pre-line text-[1.0625rem] leading-relaxed text-ink" lang="de" data-testid="page-text">
+              <div className="prose-measure mt-4 whitespace-pre-line text-[1.0625rem] leading-relaxed text-ink" lang={textLang(page.text)} data-testid="page-text">
                 <Highlighted text={page.text} quote={page.pageNo === focusPage ? quote : null} />
               </div>
             )}

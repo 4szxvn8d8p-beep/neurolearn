@@ -52,7 +52,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON (Upload: `multipart/form-da
 ## Profil
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| GET / PATCH | `/profile` | Profilansicht / Sprache, Onboarding, Altersstufe `ageGroup` (`junior` 8–11, `middle` 12–14, `senior` 15–18, oder `null`), freiwillige Angaben |
+| GET / PATCH | `/profile` | Profilansicht / Sprache, Onboarding, Altersstufe `ageGroup` (`junior` Elementary School, `middle` Middle School, `senior` High School, oder `null`), freiwillige Angaben |
 | POST | `/profile/run` | Testdurchlauf starten oder fortsetzen → Zustand mit aktuellem Schritt und `plan` (Fragen, Optionen, Lern- und Pausenzeit der Altersstufe, beim Start des Laufs festgelegt) |
 | GET | `/profile/run/{id}` | Zustand (Netz nur während seines Lernschritts) |
 | POST | `/profile/trials` | Antwort im Test. Korrektheit berechnet der Server. Eine andere zweite Antwort → 409. |

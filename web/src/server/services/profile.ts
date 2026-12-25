@@ -6,6 +6,7 @@ import { AppError, notFound } from "../errors";
 import { newId } from "../ids";
 import { now } from "../clock";
 import { config } from "../config";
+import { DEFAULT_LOCALE } from "@/i18n";
 import { removeStored } from "../files/storage";
 import {
   NETWORKS,
@@ -32,7 +33,7 @@ export function getProfileRow(): ProfileRow {
   const db = getDb();
   let p = db.select().from(profile).where(eq(profile.id, 1)).get();
   if (!p) {
-    db.insert(profile).values({ id: 1 }).onConflictDoNothing().run();
+    db.insert(profile).values({ id: 1, locale: DEFAULT_LOCALE }).onConflictDoNothing().run();
     p = db.select().from(profile).where(eq(profile.id, 1)).get()!;
   }
   return p;

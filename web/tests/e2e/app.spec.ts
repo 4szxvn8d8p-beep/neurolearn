@@ -7,13 +7,13 @@ test("first start shows onboarding; 'later' leads to Today with one primary acti
   await page.goto("/");
   await page.waitForURL("**/welcome");
   // the age band comes first; it is required to go on
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wie alt bist du?");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("In welche Schule gehst du?");
   await page.getByTestId("age-next").click();
-  await expect(page.getByText("Wähle zuerst deine Altersstufe.")).toBeVisible();
+  await expect(page.getByText("Wähle zuerst deine Schulstufe.")).toBeVisible();
   await page.getByTestId("age-middle").click();
   await page.getByTestId("age-next").click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("NeuroLearn");
-  await expect(page.getByTestId("age-chip")).toHaveText("Altersstufe: 12–14 Jahre");
+  await expect(page.getByTestId("age-chip")).toHaveText("Schulstufe: Middle School");
   await page.getByTestId("later").click();
   await page.waitForURL((u) => u.pathname === "/");
   await expect(page.getByTestId("primary-action")).toHaveText(/Lernbereich erstellen/);

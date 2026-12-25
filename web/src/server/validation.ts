@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE } from "@/i18n";
 import { z } from "zod";
 
 /** Server-side input validation for all API routes. Messages are i18n keys. */
@@ -28,7 +29,7 @@ export const PageSelection = z.object({
 
 export const TopicProposalRequest = z.object({
   documentIds: z.array(z.uuid()).max(50).optional(),
-  locale: z.enum(["de", "en", "fr"]).default("de"),
+  locale: z.enum(["de", "en", "fr"]).default(DEFAULT_LOCALE),
 });
 
 export const ItemPatch = z.object({ status: z.enum(["approved", "rejected"]) });
@@ -83,7 +84,7 @@ export const CoachBody = z.object({
   questionId: z.uuid().optional(),
   documentIds: z.array(z.uuid()).max(50).optional(),
   chunkId: z.number().int().positive().optional(),
-  locale: z.enum(["de", "en", "fr"]).default("de"),
+  locale: z.enum(["de", "en", "fr"]).default(DEFAULT_LOCALE),
 });
 
 export const ProfileTrialBody = z.object({

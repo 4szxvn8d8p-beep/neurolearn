@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { INTL, isLocale, lookup, MESSAGES, translate, type Locale, type MessageKey, type Params } from "./index";
+import { DEFAULT_LOCALE, INTL, isLocale, LOCALE_STORAGE_KEY, lookup, MESSAGES, translate, type Locale, type MessageKey, type Params } from "./index";
 import { useAudience } from "@/components/layout/audience";
 
 type Ctx = {
@@ -17,30 +17,29 @@ type Ctx = {
 };
 
 const I18nContext = createContext<Ctx | null>(null);
-const STORAGE_KEY = "neurolearn.locale";
 
 /**
  * Central translation system. Switching the language only re-renders texts:
  * component state (inputs, source selection, progress) stays untouched.
  */
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("de");
+  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
   // the youngest age band gets simpler wording where a junior text exists
   const variant = useAudience().ageGroup === "junior" ? "junior" : "standard";
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
+    const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read persisted preference once on mount
     if (isLocale(stored)) setLocaleState(stored);
   }, []);
 
   useEffect(() => {
-    document.documentElement.lang = locale === "de" ? "de-CH" : locale;
+    document.documentElement.lang = locale === "fr" ? "fr" : INTL[locale];
   }, [locale]);
 
   const setLocale = useCallback((l: Locale) => {
     setLocaleState(l);
-    window.localStorage.setItem(STORAGE_KEY, l);
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, l);
     // persist on the profile as well (fire and forget)
     fetch("/api/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: l }) }).catch(() => {});
   }, []);
@@ -56,7 +55,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         const v = lookup(MESSAGES[locale], key);
         return Array.isArray(v) ? (v as string[]) : [];
       },
-      // thousands separator as a narrow no-break space ("25 000"), as in the mockup and on maps
+      // DE/FR: thousands separator as a narrow no-break space ("25 000"), as on maps; US English keeps "25,000"
       num: (n, opts) => new Intl.NumberFormat(intl, { maximumFractionDigits: 3, ...opts }).format(n).replace(/[’'\u00a0]/g, "\u202f"),
       date: (d, opts) => new Intl.DateTimeFormat(intl, opts ?? { dateStyle: "medium" }).format(new Date(d)),
       relDays: (d) => {
