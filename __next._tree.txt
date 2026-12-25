@@ -1,0 +1,5 @@
+:HL["/neurolearn/_next/static/chunks/0bgd-reyjyv5k.css","style"]
+:HL["/neurolearn/_next/static/media/geist_latin-s.p.3rd3ws2mg35i0.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/neurolearn/_next/static/media/geist_latin_ext-s.p.3mmlhcns4y7c0.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+1:[["children",{"s":"__PAGE__","h":160}]]
+0:{"b":"m_1sXzK9uRPajzQWTpCmF","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

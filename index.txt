@@ -1,0 +1,30 @@
+1:"$Sreact.fragment"
+2:"/neurolearn/_next/static/chunks/38v0g6kmlvhd2.js"
+3:"/neurolearn/_next/static/chunks/0-xj28gbixyht.js"
+4:"/neurolearn/_next/static/chunks/002wy2jd9svfx.js"
+5:I[44636,["$2","$3","$4"],"Providers"]
+6:I[39756,["$2","$3","$4"],"default"]
+7:"/neurolearn/_next/static/chunks/43r636nh70izl.js"
+8:I[58298,["$2","$3","$4","$7"],"default"]
+9:I[37457,["$2","$3","$4"],"default"]
+a:"/neurolearn/_next/static/chunks/3fevp36yyhe5e.js"
+b:I[89799,["$2","$3","$4","$a"],"NotFoundView"]
+d:"/neurolearn/_next/static/chunks/18eo-nirrtqt9.js"
+e:"/neurolearn/_next/static/chunks/04uf00gvwq6tm.js"
+f:I[70226,["$2","$3","$4","$d","$e"],"Today"]
+10:I[97367,["$2","$3","$4"],"OutletBoundary"]
+11:"$Sreact.suspense"
+13:"ViewportBoundary"
+14:I[97367,["$2","$3","$4"],"$13"]
+16:"MetadataBoundary"
+17:I[97367,["$2","$3","$4"],"$16"]
+19:I[68027,["$2","$3","$4"],"default",1]
+:HL["/neurolearn/_next/static/chunks/0bgd-reyjyv5k.css","style"]
+:HL["/neurolearn/_next/static/media/geist_latin-s.p.3rd3ws2mg35i0.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/neurolearn/_next/static/media/geist_latin_ext-s.p.3mmlhcns4y7c0.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+c:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[["$","$Lf",null,{}],[["$","script","script-0",{"src":"/neurolearn/_next/static/chunks/18eo-nirrtqt9.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/neurolearn/_next/static/chunks/04uf00gvwq6tm.js","async":true,"nonce":"$undefined"}]],["$","$L10",null,{"children":["$","$11",null,{"name":"Next.MetadataOutlet","children":"$@12"}]}]]}],"p":false,"v":null}}]]
+0:{"P":null,"c":["",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/neurolearn/_next/static/chunks/0bgd-reyjyv5k.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/neurolearn/_next/static/chunks/38v0g6kmlvhd2.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/neurolearn/_next/static/chunks/0-xj28gbixyht.js","async":true,"nonce":"$undefined"}],["$","script","script-2",{"src":"/neurolearn/_next/static/chunks/002wy2jd9svfx.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"en-US","className":"AMk_yG_variable","data-scroll-behavior":"smooth","children":["$","body",null,{"children":["$","$L5",null,{"children":["$","$L6",null,{"parallelRouterKey":"children","error":"$8","errorStyles":[],"errorScripts":[["$","script","script-0",{"src":"/neurolearn/_next/static/chunks/43r636nh70izl.js","async":true,"nonce":"$undefined"}]],"template":["$","$L9",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","$Lb",null,{}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]}]]}],"p":false,"v":null},"c":"$Qc"},"h":{"r":["$","$1","h",{"children":[null,["$","$L14",null,{"children":"$L15"}],["$","$L17",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$11",null,{"name":"Next.Metadata","children":"$L18"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$19",[["$","link","0",{"rel":"stylesheet","href":"/neurolearn/_next/static/chunks/0bgd-reyjyv5k.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"m_1sXzK9uRPajzQWTpCmF"}
+15:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#132E43"}]]
+1a:I[27201,["$2","$3","$4"],"IconMark"]
+12:null
+18:[["$","title","0",{"children":"NeuroLearn"}],["$","meta","1",{"name":"description","content":"Adaptive AI learning coach for elementary, middle and high school students. Runs on your own device."}],["$","link","2",{"rel":"icon","href":"/neurolearn/favicon.ico?favicon.117ezoe8m31dk.ico","sizes":"48x48","type":"image/x-icon"}],["$","$L1a","3",{}]]
