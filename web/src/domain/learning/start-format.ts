@@ -1,4 +1,4 @@
-import { FORMATS, type Format } from "./decision";
+import { BASE_FORMATS, type Format } from "./decision";
 
 export type TrialResult = { format: Format; phase: "learn" | "recall"; correct: boolean };
 
@@ -21,9 +21,11 @@ export function suggestStartFormat(
   trials: TrialResult[],
   preference: Format | null,
   questionsPerFormat = 2,
+  /** the formats this run compared */
+  formats: readonly Format[] = BASE_FORMATS,
 ): StartSuggestion {
   const tally = (phase: "learn" | "recall") =>
-    FORMATS.map((format) => {
+    formats.map((format) => {
       const rows = trials.filter((t) => t.format === format && t.phase === phase);
       return { format, correct: rows.filter((r) => r.correct).length, total: rows.length };
     });

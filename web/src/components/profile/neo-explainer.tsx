@@ -18,7 +18,7 @@ function useStepText() {
     const params: Record<string, string | number> = {};
     for (const [k, v] of Object.entries(step.params)) {
       if (Array.isArray(v)) {
-        const names = v.map(fmt);
+        const names = v.map((x) => (typeof x === "object" ? `${fmt(x.format)} ${x.correct}` : fmt(x)));
         params[k] = names.length > 1 ? `${names.slice(0, -1).join(", ")} ${t("test.explain.and")} ${names.at(-1)}` : (names[0] ?? "");
       } else params[k] = FORMAT_PARAMS.has(k) ? fmt(v) : (v as string | number);
     }

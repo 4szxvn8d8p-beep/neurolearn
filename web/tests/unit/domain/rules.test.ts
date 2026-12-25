@@ -61,6 +61,17 @@ describe("profile networks", () => {
     const pairs = new Set([0, 1, 2, 3, 4, 5].map((i) => JSON.stringify(assignmentForRun(i).networkFor)));
     expect(pairs.size).toBeGreaterThan(1);
   });
+  it("with sound all five formats get their own world and every format takes every position", () => {
+    const runs = [0, 1, 2, 3, 4].map((i) => assignmentForRun(i, "sound"));
+    for (const r of runs) {
+      expect(new Set(r.order)).toEqual(new Set(["text", "diagram", "audio", "video", "practice"]));
+      expect(new Set(Object.values(r.networkFor)).size).toBe(5);
+      expect(isCurrentAssignment(r.networkFor)).toBe(true);
+    }
+    for (let pos = 0; pos < 5; pos++) expect(new Set(runs.map((r) => r.order[pos])).size).toBe(5);
+    // without sound the test is the same as before audio and video
+    expect(assignmentForRun(1).order).toEqual(["diagram", "practice", "text"]);
+  });
   it("always offers four options including the answer, stable per seed", () => {
     for (const n of Object.values(NETWORKS))
       for (const item of [...LEARN_ITEMS, ...RECALL_ITEMS]) {
@@ -88,7 +99,7 @@ describe("profile networks", () => {
       expect(all).toHaveLength(7);
       expect(new Set(all).size).toBe(7);
     }
-    expect(new Set(Object.values(NETWORKS).map((n) => n.theme)).size).toBe(3);
+    expect(new Set(Object.values(NETWORKS).map((n) => n.theme)).size).toBe(5);
   });
   it("asks 4 direct and 2 recall questions per world", () => {
     expect(questionsFor("m2", "learn", "s").map((q) => q.item)).toEqual(["second", "after_second", "branch_target", "odd_one"]);
@@ -110,6 +121,13 @@ describe("start format", () => {
     expect(suggestStartFormat(t, "practice")).toMatchObject({ format: null, basis: "open_tie" });
   });
   it("stays open without a complete test", () => expect(suggestStartFormat(trials({ text: 2, diagram: 2, practice: 2 }).slice(0, 3), null).basis).toBe("incomplete"));
+  it("a run with audio and video is complete only when those were answered too", () => {
+    const five = ["text", "diagram", "audio", "video", "practice"] as const;
+    const t = trials({ text: 1, diagram: 1, practice: 1 });
+    expect(suggestStartFormat(t, null, 2, five).basis).toBe("incomplete");
+    const more = (["audio", "video"] as const).flatMap((f) => [0, 1].map((i) => ({ format: f, phase: "learn" as const, correct: f === "video" || i < 1 })));
+    expect(suggestStartFormat([...t, ...more], null, 2, five)).toMatchObject({ format: "video", basis: "most_hits" });
+  });
   it("recall trials are counted separately", () => {
     const s = suggestStartFormat([...trials({ text: 1, diagram: 2, practice: 0 }), { format: "text", phase: "recall", correct: true }], null);
     expect(s.recall.find((r) => r.format === "text")).toEqual({ format: "text", correct: 1, total: 1 });

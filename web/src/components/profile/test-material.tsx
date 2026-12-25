@@ -1,18 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Footprints, Package, RotateCcw, Zap, type LucideIcon } from "lucide-react";
+import { Check, RotateCcw } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
-import { NETWORKS, type NetworkId, type Theme } from "@/domain/learning/networks";
+import { NETWORKS, type NetworkId } from "@/domain/learning/networks";
 import { Button } from "@/components/ui/button";
-
-/** Look of each learning world: flat colours only. */
-export const THEME_STYLE: Record<Theme, { Icon: LucideIcon; line: string; soft: string; chip: string; ink: string }> = {
-  trail: { Icon: Footprints, line: "#07685A", soft: "bg-hint-soft", chip: "bg-hint text-white", ink: "text-hint-ink" },
-  parcel: { Icon: Package, line: "#C26A1B", soft: "bg-warm-soft", chip: "bg-[#c26a1b] text-white", ink: "text-warm" },
-  signal: { Icon: Zap, line: "#6A4FC0", soft: "bg-grape-soft", chip: "bg-grape text-white", ink: "text-grape" },
-};
+import { NarratedMaterial } from "./narrated-material";
+import { THEME_STYLE } from "./theme-style";
 
 export function ThemeBadge({ id }: { id: NetworkId }) {
   const { tk } = useI18n();
@@ -138,7 +133,9 @@ function NetworkText({ id }: { id: NetworkId }) {
   );
 }
 
-export function LearnMaterial({ format, id }: { format: string; id: NetworkId }) {
+/** `paused`: the timer is stopped, so sound and video stop as well. */
+export function LearnMaterial({ format, id, paused }: { format: string; id: NetworkId; paused: boolean }) {
+  if (format === "audio" || format === "video") return <NarratedMaterial video={format === "video"} id={id} paused={paused} />;
   if (format === "diagram") return <NetworkDiagram id={id} />;
   if (format === "practice") return <NetworkBuilder id={id} />;
   return <NetworkText id={id} />;

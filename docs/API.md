@@ -53,8 +53,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON (Upload: `multipart/form-da
 ## Profil
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| GET / PATCH | `/profile` | Profilansicht / Sprache, Onboarding, Altersstufe `ageGroup` (`junior` Elementary School, `middle` Middle School, `senior` High School, oder `null`), freiwillige Angaben |
-| POST | `/profile/run` | Testdurchlauf starten oder fortsetzen → Zustand mit aktuellem Schritt und `plan` (Fragen, Optionen, Lern- und Pausenzeit der Altersstufe, beim Start des Laufs festgelegt) |
+| GET / PATCH | `/profile` | Profilansicht / Sprache, Onboarding, Altersstufe `ageGroup` (`junior` Elementary School, `middle` Middle School, `senior` High School, oder `null`), freiwillige Angaben, `tourSeen` (Führung gesehen) |
+| POST | `/profile/run` | `{mode?: sound|silent}` Testdurchlauf starten oder fortsetzen (`sound` = 5 Formate mit Audio und Video, `silent` = 3; bis zur ersten Antwort änderbar) → Zustand mit aktuellem Schritt und `plan` (Fragen, Optionen, Lern- und Pausenzeit der Altersstufe, beim Start des Laufs festgelegt) |
 | GET | `/profile/run/{id}` | Zustand (Netz nur während seines Lernschritts) |
 | POST | `/profile/trials` | Antwort im Test. Korrektheit berechnet der Server. Eine andere zweite Antwort → 409. |
 | POST | `/profile/run/{id}/accessibility` | Wechsel zur Textfassung. Der Lauf zählt dann nicht für den Vergleich. |

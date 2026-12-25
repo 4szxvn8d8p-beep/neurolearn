@@ -23,6 +23,8 @@ import { useToast } from "@/components/ui/toast";
 import { CoachPanel } from "@/components/coach/coach-panel";
 import { MoveReviewDialog } from "@/components/areas/reviews-tab";
 import { Explanation, ScaleBar } from "./explanation";
+import { FORMATS } from "@/domain/learning/decision";
+import { useSpeech } from "@/hooks/use-speech";
 import { FormatIcon } from "./format-icon";
 import type { AttemptResult, SessionView } from "@/types/api";
 import { Mascot } from "@/components/mascot/mascot";
@@ -77,7 +79,6 @@ type Feedback = {
 };
 type HelpOut = { kind: "hint"; hintKey: string; hintParams?: Record<string, string> } | { kind: "evidence"; quote: string; source: Source } | { kind: "solution"; expected: Record<string, unknown>; steps: Step[]; correctLabel: string | null };
 
-const FORMATS = ["text", "diagram", "practice"] as const;
 
 /** Map length of a task in whole segments for the sketch (none for half inches or long distances). */
 function mapLength(q: PublicQ): number | undefined {
@@ -165,7 +166,7 @@ export function LearnView({ params }: { params: Promise<{ sessionId: string }> }
 }
 
 function Session({ view, onView, reload }: { view: SessionView; onView: (v: SessionView) => void; reload: () => Promise<void> }) {
-  const { t, tk } = useI18n();
+  const { t, tk, locale } = useI18n();
   const toast = useToast();
   const qs = view.questions as unknown as PublicQ[];
   const firstOpen = qs.findIndex((q) => !q.attempt);
@@ -182,6 +183,18 @@ function Session({ view, onView, reload }: { view: SessionView; onView: (v: Sess
       toast(tk(e instanceof ApiError ? e.messageKey : "error.generic"), "error");
     }
   };
+
+  // without a voice on the device, "audio" would really be the text version: use text, so the
+  // format comparison never counts something the learner did not hear
+  const noVoice = useSpeech(locale).voice === false;
+  const silentAudio = noVoice && !done && !view.session.cards && view.session.kind === "now" && view.session.format === "audio";
+  const switched = useRef(false);
+  useEffect(() => {
+    if (!silentAudio || switched.current) return;
+    switched.current = true;
+    void switchFormat("text").then(() => toast(t("test.player.noVoice")));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per session
+  }, [silentAudio]);
 
   const variantBadge: Record<string, string> = {
     review: t("learn.reviewBadge"),
@@ -209,7 +222,7 @@ function Session({ view, onView, reload }: { view: SessionView; onView: (v: Sess
               label={t("format.current")}
               value={view.session.format}
               onChange={switchFormat}
-              options={FORMATS.map((f) => ({ value: f, label: t(`format.${f}`) }))}
+              options={FORMATS.map((f) => ({ value: f, label: t(`format.${f}`), disabled: f === "audio" && noVoice }))}
             />
           ) : null}
         </div>

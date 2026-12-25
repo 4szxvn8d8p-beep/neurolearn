@@ -81,13 +81,14 @@ export function planItems(plan: TestPlan, phase: TrialPhase): readonly TrialItem
   return phase === "learn" ? plan.learnItems : plan.recallItems;
 }
 
-export function testQuestionCount(plan: TestPlan): number {
-  return 3 * (plan.learnItems.length + plan.recallItems.length);
+/** `worlds` = number of formats in the run: 3 without sound, 5 with audio and video. */
+export function testQuestionCount(plan: TestPlan, worlds = 3): number {
+  return worlds * (plan.learnItems.length + plan.recallItems.length);
 }
 
 /** Rough duration of the profile test in minutes (reading, about 12 s per question, break, survey). */
-export function testMinutes(plan: TestPlan): number {
-  return Math.round((3 * plan.learnSeconds + testQuestionCount(plan) * 12 + plan.pauseSeconds + 90) / 60);
+export function testMinutes(plan: TestPlan, worlds = 3): number {
+  return Math.round((worlds * plan.learnSeconds + testQuestionCount(plan, worlds) * 12 + plan.pauseSeconds + 90) / 60);
 }
 
 /** Distraction sum for the break; deterministic per round so a re-render shows the same task. */

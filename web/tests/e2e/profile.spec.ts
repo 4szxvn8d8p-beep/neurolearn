@@ -14,6 +14,7 @@ test("T01: profile test with intro, three worlds, brain breaks, distraction, rec
   await page.clock.install();
   await page.goto("/profile/test");
   await expect(page.getByText("Finde heraus, womit du gut startest")).toBeVisible();
+  await page.getByTestId("mode-silent").click();
   await page.getByTestId("intro-start").click();
   for (let exp = 0; exp < 3; exp++) {
     if (exp > 0) {
@@ -65,6 +66,7 @@ test("age band junior: simpler wording, larger text, shorter test with three opt
   await page.getByTestId("start-test").click();
   await page.waitForURL("**/profile/test");
   await expect(page.getByText("Was hilft dir beim Merken?")).toBeVisible();
+  await page.getByTestId("mode-silent").click();
   await expect(page.getByText(/15 Fragen · ca\. \d+ Minuten/)).toBeVisible();
   await expect(page.getByText("75 Sekunden pro Welt")).toBeVisible();
   await page.getByTestId("intro-start").click();

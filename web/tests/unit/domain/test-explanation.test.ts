@@ -16,7 +16,7 @@ describe("Neo explains the test result", () => {
     const summary = summarizeTest(trials({ text: 1, diagram: 4, practice: 2 }, { text: 0, diagram: 2, practice: 1 }));
     const s = explainResult({ summary, basis: "most_hits", startFormat: "diagram", preference: null });
     expect(keys(s)).toEqual(["intro", "measured", "decisionMostHits", "why.diagram", "recallSame", "noTypeClear", "outlook"]);
-    expect(s[1].params).toEqual({ text: 1, diagram: 4, practice: 2, n: 4 });
+    expect(s[1].params).toEqual({ scores: [{ format: "text", correct: 1 }, { format: "diagram", correct: 4 }, { format: "practice", correct: 2 }], n: 4 });
     expect(s[2].params).toEqual({ format: "diagram", a: 4, n: 4 });
   });
 

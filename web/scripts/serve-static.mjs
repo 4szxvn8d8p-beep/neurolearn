@@ -11,7 +11,7 @@ import path from "node:path";
 const dir = path.resolve(process.argv[2] ?? ".next-static");
 const port = Number(process.argv[3] ?? 4100);
 const base = process.argv[4] ?? "/neurolearn";
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain; charset=utf-8", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ico": "image/x-icon", ".png": "image/png", ".pdf": "application/pdf" };
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain; charset=utf-8", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".ico": "image/x-icon", ".png": "image/png", ".mp3": "audio/mpeg", ".pdf": "application/pdf" };
 
 http
   .createServer((req, res) => {

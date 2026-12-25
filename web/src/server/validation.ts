@@ -60,7 +60,7 @@ export const TopicPatch = z.object({
   pages: z.array(PageRef).min(1, "error.source_required").max(80).optional(),
 });
 
-export const Format = z.enum(["text", "diagram", "practice"]);
+export const Format = z.enum(["text", "diagram", "audio", "video", "practice"]);
 
 export const SessionCreate = z.object({
   format: Format.optional(),
@@ -98,9 +98,12 @@ export const CoachBody = z.object({
   locale: z.enum(["de", "en", "fr"]).default(DEFAULT_LOCALE),
 });
 
+/** mode is sent when the learner starts from the intro; without it the open run is only loaded */
+export const ProfileRunBody = z.object({ mode: z.enum(["sound", "silent"]).optional() });
+
 export const ProfileTrialBody = z.object({
   runId: z.uuid(),
-  network: z.enum(["m1", "m2", "m3"]),
+  network: z.enum(["m1", "m2", "m3", "m4", "m5"]),
   item: z.enum(["second", "after_second", "branch_target", "odd_one", "start", "end"]),
   phase: z.enum(["learn", "recall"]),
   choice: z.string().max(20),
@@ -112,6 +115,7 @@ export const ProfilePatch = z.object({
   locale: z.enum(["de", "en", "fr"]).optional(),
   onboarding: z.enum(["new", "skipped", "in_progress", "done"]).optional(),
   ageGroup: z.enum(["junior", "middle", "senior"]).nullable().optional(),
+  tourSeen: z.boolean().optional(),
   preferredFormat: Format.nullable().optional(),
   motivation: z.number().int().min(1).max(5).nullable().optional(),
   concentration: z.number().int().min(1).max(5).nullable().optional(),

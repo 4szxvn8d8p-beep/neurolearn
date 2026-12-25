@@ -187,7 +187,7 @@ function IntroStep({ onBack }: { onBack: () => void }) {
         </ul>
         <div className="flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center">
           <Button size="lg" onClick={() => router.push("/profile/test")} data-testid="start-test">
-            {t("welcome.start", { min: testMinutes(testPlan(ageGroup)) })}
+            {t("welcome.start", { min: `${testMinutes(testPlan(ageGroup), 3)}–${testMinutes(testPlan(ageGroup), 5)}` })}
           </Button>
           <Button variant="ghost" size="lg" onClick={later} disabled={busy} data-testid="later">
             {t("welcome.later")}

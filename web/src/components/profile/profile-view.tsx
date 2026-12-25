@@ -13,6 +13,7 @@ import { Notice } from "@/components/ui/notice";
 import { ErrorState, Skeleton } from "@/components/ui/state";
 import { Segmented } from "@/components/ui/segmented";
 import { useToast } from "@/components/ui/toast";
+import { FORMATS } from "@/domain/learning/decision";
 import { FormatIcon } from "@/components/learning/format-icon";
 import { ProgressCharts, FORMAT_COLOR } from "@/components/charts/charts";
 import { useGame } from "@/components/game/game-provider";
@@ -141,7 +142,7 @@ export function ProfileView() {
       <GameSection />
 
       {!data.lastRun ? (
-        <Card className="flex flex-wrap items-center justify-between gap-4 p-6">
+        <Card data-tour="start-format" className="flex flex-wrap items-center justify-between gap-4 p-6">
           <div className="flex items-center gap-3">
             <span className="grid size-11 place-items-center rounded-[12px] bg-brand-soft text-brand">
               <GraduationCap className="size-5.5" aria-hidden />
@@ -153,7 +154,7 @@ export function ProfileView() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <CardSection id="p-start" title={t("profile.startTitle")} className="lg:col-span-1">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3" data-tour="start-format">
               {data.effectiveStartFormat ? <FormatIcon format={data.effectiveStartFormat} size="lg" /> : null}
               <p className="text-[1.25rem] font-bold" data-testid="start-format">
                 {data.effectiveStartFormat ? tk(`format.startLabel.${data.effectiveStartFormat}`) : t("format.open")}
@@ -168,7 +169,7 @@ export function ProfileView() {
                 label={t("profile.chooseOwn")}
                 value={data.chosenFormat ?? "auto"}
                 onChange={choose}
-                options={[{ value: "auto", label: t("profile.noChoice") }, ...(["text", "diagram", "practice"] as const).map((f) => ({ value: f, label: t(`format.${f}`) }))]}
+                options={[{ value: "auto", label: t("profile.noChoice") }, ...FORMATS.map((f) => ({ value: f, label: t(`format.${f}`) }))]}
               />
             </div>
             <p className="mt-4 flex gap-2 text-[0.8125rem] text-muted">

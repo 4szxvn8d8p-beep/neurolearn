@@ -1,4 +1,4 @@
-import { FORMATS, type Format } from "./decision";
+import { BASE_FORMATS, type Format } from "./decision";
 
 export type SummaryTrial = {
   format: Format;
@@ -51,8 +51,8 @@ function median(xs: number[]): number | null {
  * Result page of the profile test. Pure description of what was measured;
  * the start format itself comes from suggestStartFormat.
  */
-export function summarizeTest(trials: SummaryTrial[]): TestSummary {
-  const formats = FORMATS.map((format) => {
+export function summarizeTest(trials: SummaryTrial[], compared: readonly Format[] = BASE_FORMATS): TestSummary {
+  const formats = compared.map((format) => {
     const learn = trials.filter((t) => t.format === format && t.phase === "learn");
     const recall = trials.filter((t) => t.format === format && t.phase === "recall");
     return {

@@ -6,8 +6,15 @@
 
 export const RULE_VERSION = "ref-2.0";
 
-export const FORMATS = ["text", "diagram", "practice"] as const;
+/**
+ * "audio" and "video" were added on 2026-12-25 (owner decision). The reference knows
+ * the three base formats; every rule below treats all formats alike, so parity holds.
+ */
+export const FORMATS = ["text", "diagram", "audio", "video", "practice"] as const;
 export type Format = (typeof FORMATS)[number];
+
+/** Formats that need no sound: the short profile test and runs from before audio and video. */
+export const BASE_FORMATS = ["text", "diagram", "practice"] as const satisfies readonly Format[];
 
 export const ACTIONS = ["retry_unaided", "contrast", "simplify", "switch_format", "transfer"] as const;
 export type Action = (typeof ACTIONS)[number];

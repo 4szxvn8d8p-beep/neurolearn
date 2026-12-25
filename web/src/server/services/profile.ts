@@ -24,6 +24,7 @@ import {
   isFormat,
   type Format,
   type NetworkId,
+  type TestMode,
   type TrialItem,
 } from "@/domain/learning";
 
@@ -51,15 +52,26 @@ function getRun(runId: string) {
   return r;
 }
 
-/** Starts a new run or resumes the active one (pause and later continuation). */
-export function startOrResumeRun() {
+/**
+ * Starts a new run or resumes the active one (pause and later continuation).
+ * `mode` (with or without sound) can change until the first answer is stored;
+ * after that the running test keeps its formats.
+ */
+export function startOrResumeRun(mode?: TestMode) {
   const db = getDb();
   const active = db.select().from(profileRuns).where(eq(profileRuns.status, "active")).orderBy(desc(profileRuns.startedAt)).get();
-  if (active && isCurrentAssignment(active.assignment)) return runState(active.id);
+  if (active && isCurrentAssignment(active.assignment)) {
+    const answered = db.select({ id: profileTrials.id }).from(profileTrials).where(eq(profileTrials.runId, active.id)).get();
+    if (mode && !answered) {
+      const next = assignmentForRun(active.runIndex, mode);
+      db.update(profileRuns).set({ order: next.order, assignment: next.networkFor }).where(eq(profileRuns.id, active.id)).run();
+    }
+    return runState(active.id);
+  }
   // an unfinished run from the previous test version cannot be continued with the new material
   if (active) db.update(profileRuns).set({ status: "abandoned", finishedAt: now() }).where(eq(profileRuns.id, active.id)).run();
   const runIndex = db.select({ n: sql<number>`count(*)` }).from(profileRuns).get()!.n;
-  const { order, networkFor } = assignmentForRun(runIndex);
+  const { order, networkFor } = assignmentForRun(runIndex, mode);
   const id = newId();
   // the age band is fixed per run, so a later change in the settings does not mix question sets
   const ageGroup = getProfileRow().ageGroup ?? null;
@@ -191,6 +203,7 @@ function suggestionForRun(run: RunRow, preference: Format | null) {
     trials.map((t) => ({ format: t.format as Format, phase: t.phase, correct: t.correct })),
     preference,
     questionsPerFormat(run),
+    run.order as Format[],
   );
   if (run.accessibilitySwitch) return { ...s, format: null, basis: "accessibility" as const };
   return s;
@@ -203,6 +216,19 @@ export function chooseStartFormat(format: Format | null) {
   if (format === null) db.delete(settings).where(eq(settings.key, CHOSEN_KEY)).run();
   else db.insert(settings).values({ key: CHOSEN_KEY, value: format }).onConflictDoUpdate({ target: settings.key, set: { value: format } }).run();
   return getProfileView();
+}
+
+const TOUR_KEY = "tour_seen";
+
+/** The tour through the app is offered until it was finished or skipped once. */
+export function setTourSeen(seen: boolean) {
+  const db = getDb();
+  if (!seen) db.delete(settings).where(eq(settings.key, TOUR_KEY)).run();
+  else db.insert(settings).values({ key: TOUR_KEY, value: "1" }).onConflictDoNothing().run();
+}
+
+export function tourSeen(): boolean {
+  return getDb().select().from(settings).where(eq(settings.key, TOUR_KEY)).get() !== undefined;
 }
 
 /** The format a new unit starts with: own choice first, then the last completed run. */
@@ -224,7 +250,7 @@ export function getProfileView() {
   const trials = lastDone ? db.select().from(profileTrials).where(eq(profileTrials.runId, lastDone.id)).all() : [];
   const suggestion = lastDone ? suggestionForRun(lastDone, p.preferredFormat as Format | null) : null;
   const summary = lastDone
-    ? summarizeTest(trials.map((t) => ({ format: t.format as Format, phase: t.phase, correct: t.correct, elapsedMs: t.elapsedMs, confidence: t.confidence })))
+    ? summarizeTest(trials.map((t) => ({ format: t.format as Format, phase: t.phase, correct: t.correct, elapsedMs: t.elapsedMs, confidence: t.confidence })), lastDone.order as Format[])
     : null;
   const explanation =
     summary && suggestion
@@ -245,6 +271,7 @@ export function getProfileView() {
     },
     startFormat: lastDone?.startFormat ?? null,
     startBasis: lastDone?.startBasis ?? null,
+    tourSeen: tourSeen(),
     chosenFormat: isFormat(chosen) ? chosen : null,
     effectiveStartFormat: latestStartFormat(),
     suggestion,

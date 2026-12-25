@@ -308,3 +308,8 @@
     display: none;
   }
 }
+
+/* badge messages wait behind the tour */
+html[data-tour-open] [data-testid="celebration"] {
+  visibility: hidden;
+}

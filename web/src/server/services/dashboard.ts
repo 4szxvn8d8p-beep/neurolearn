@@ -108,6 +108,7 @@ export function dashboard() {
     hasProfileRun: profileView.runCount > 0,
     activeRunId: profileView.activeRunId,
     startFormat: profileView.effectiveStartFormat,
+    tourSeen: profileView.tourSeen,
     primary,
     dueReviews: due,
     upcomingReviews: upcoming,

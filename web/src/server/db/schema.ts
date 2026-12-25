@@ -19,7 +19,7 @@ export const profile = sqliteTable("profile", {
   id: integer("id").primaryKey(),
   locale: text("locale").notNull().default("de"),
   onboarding: text("onboarding", { enum: ["new", "skipped", "in_progress", "done"] }).notNull().default("new"),
-  preferredFormat: text("preferred_format", { enum: ["text", "diagram", "practice"] }),
+  preferredFormat: text("preferred_format", { enum: ["text", "diagram", "audio", "video", "practice"] }),
   /** age band chosen on the first start (no birth date): adapts the test and the wording */
   ageGroup: text("age_group", { enum: ["junior", "middle", "senior"] }),
   motivation: integer("motivation"),
@@ -53,7 +53,7 @@ export const profileTrials = sqliteTable(
       .notNull()
       .references(() => profileRuns.id, { onDelete: "cascade" }),
     network: text("network").notNull(),
-    format: text("format", { enum: ["text", "diagram", "practice"] }).notNull(),
+    format: text("format", { enum: ["text", "diagram", "audio", "video", "practice"] }).notNull(),
     position: integer("position").notNull(),
     item: text("item").notNull(),
     phase: text("phase", { enum: ["learn", "recall"] }).notNull(),
@@ -183,7 +183,7 @@ export const sessions = sqliteTable(
     topicId: text("topic_id")
       .notNull()
       .references(() => topics.id, { onDelete: "cascade" }),
-    format: text("format", { enum: ["text", "diagram", "practice"] }).notNull(),
+    format: text("format", { enum: ["text", "diagram", "audio", "video", "practice"] }).notNull(),
     level: text("level").notNull(),
     kind: text("kind", { enum: ["now", "review"] }).notNull(),
     variant: text("variant").notNull(),

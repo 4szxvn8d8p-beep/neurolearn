@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, CircleX, Cpu, Database, Globe, ShieldCheck, Users } from "lucide-react";
+import { CircleCheck, CircleX, Compass, Cpu, Database, Globe, ShieldCheck, Users } from "lucide-react";
 import { ModelSettings } from "@/components/ai/model-settings";
 import { useI18n } from "@/i18n/provider";
 import { CardSection } from "@/components/ui/card";
@@ -11,6 +11,8 @@ import { AGE_GROUPS, type AgeGroup } from "@/domain/learning/age";
 import { useAudience } from "./audience";
 import { LanguageSwitch } from "./language-switch";
 import { useStatus } from "./status";
+import { useTour } from "@/components/tour/tour";
+import { Button } from "@/components/ui/button";
 import { StorageSettings } from "./storage-settings";
 import { IS_STATIC } from "@/lib/base-path";
 
@@ -55,6 +57,7 @@ function AgeSetting() {
 export function SettingsView() {
   const { t } = useI18n();
   const { health } = useStatus();
+  const tour = useTour();
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <h1 className="text-[2rem] font-black sm:text-[2.375rem]"><span className="title-mark">{t("settings.title")}</span></h1>
@@ -64,6 +67,12 @@ export function SettingsView() {
       </CardSection>
       <CardSection id="s-age" title={t("age.settingsTitle")} action={<Users className="size-5 text-muted" aria-hidden />}>
         <AgeSetting />
+      </CardSection>
+      <CardSection id="s-tour" title={t("tour.settingsTitle")} action={<Compass className="size-5 text-muted" aria-hidden />}>
+        <p className="mb-3 text-[0.9375rem] text-ink-soft">{t("tour.offerText")}</p>
+        <Button variant="secondary" onClick={tour.start} data-testid="settings-tour">
+          {t("tour.again")}
+        </Button>
       </CardSection>
       <div id="model">
         <CardSection id="s-model" title={t("settings.model")} action={<Cpu className="size-5 text-muted" aria-hidden />}>

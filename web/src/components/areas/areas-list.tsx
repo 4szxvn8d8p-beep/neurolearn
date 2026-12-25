@@ -35,7 +35,7 @@ export function AreasList() {
           <p className="mt-1 text-muted">{t("areas.lead")}</p>
         </div>
         {data?.areas.length ? (
-          <Button onClick={() => setOpen(true)} data-testid="create-area">
+          <Button onClick={() => setOpen(true)} data-testid="create-area" data-tour="create-area">
             <Plus aria-hidden />
             {t("areas.create")}
           </Button>
@@ -54,7 +54,7 @@ export function AreasList() {
           icon={<FolderPlus />}
           title={t("areas.empty")}
           action={
-            <Button onClick={() => setOpen(true)} data-testid="create-area">
+            <Button onClick={() => setOpen(true)} data-testid="create-area" data-tour="create-area">
               <Plus aria-hidden />
               {t("areas.create")}
             </Button>

@@ -250,6 +250,7 @@ export function MascotHelper({ path }: { path: string }) {
           open && "ring-4 ring-brand/25",
         )}
         data-testid="mascot-button"
+        data-tour="neo"
       >
         <Mascot mood={mood} size={44} animated={open} />
       </button>

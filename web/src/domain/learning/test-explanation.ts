@@ -11,7 +11,9 @@ import type { TestSummary } from "./test-summary";
  */
 export type NeoMood = "wave" | "think" | "happy" | "cheer";
 
-export type ExplainParam = string | number | Format | Format[];
+/** hits per format, shown as "Text 3, Sketch 4" */
+export type FormatScore = { format: Format; correct: number };
+export type ExplainParam = string | number | Format | Format[] | FormatScore[];
 
 export type ExplainStep = {
   /** i18n key below test.explain */
@@ -38,7 +40,7 @@ export function explainResult(input: {
   steps.push({ key: "intro", params: {}, mood: "wave" });
   steps.push({
     key: "measured",
-    params: { text: by("text").direct.correct, diagram: by("diagram").direct.correct, practice: by("practice").direct.correct, n },
+    params: { scores: summary.formats.map((x) => ({ format: x.format, correct: x.direct.correct })), n },
     mood: "think",
   });
 

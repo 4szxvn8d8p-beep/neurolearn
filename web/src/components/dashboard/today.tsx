@@ -14,6 +14,7 @@ import { EmptyState, ErrorState, LoadingBlock, Skeleton } from "@/components/ui/
 import { AreaFormDialog } from "@/components/areas/area-form";
 import { FormatIcon } from "@/components/learning/format-icon";
 import type { DashboardData } from "@/types/api";
+import { TourOffer } from "@/components/tour/tour";
 import { useGame } from "@/components/game/game-provider";
 import { GameStrip } from "@/components/game/game-ui";
 import { Mascot } from "@/components/mascot/mascot";
@@ -125,7 +126,7 @@ export function Today() {
             </p>
           </div>
         </div>
-        <div className="relative isolate flex flex-col overflow-hidden rounded-[var(--radius-lg)] bg-ink p-5 text-white shadow-[0_4px_0_#0b1d2b] sm:p-6">
+        <div data-tour="next-step" className="relative isolate flex flex-col overflow-hidden rounded-[var(--radius-lg)] bg-ink p-5 text-white shadow-[0_4px_0_#0b1d2b] sm:p-6">
           <span aria-hidden className="pointer-events-none absolute -right-12 -top-14 -z-10 size-44 rounded-full bg-brand" />
           <span aria-hidden className="pointer-events-none absolute -bottom-6 right-16 -z-10 size-14 rounded-full bg-hint" />
           <span aria-hidden className="pointer-events-none absolute bottom-10 right-6 -z-10 size-4 rounded-full bg-sun" />
@@ -144,6 +145,8 @@ export function Today() {
           </Button>
         </div>
       </section>
+
+      {!data.tourSeen && data.onboarding !== "new" ? <TourOffer onDeclined={reload} /> : null}
 
       {game ? <GameStrip game={game} /> : null}
 
@@ -235,7 +238,7 @@ export function Today() {
                 <p className="text-[0.9375rem] text-muted">{t("home.profileTestText")}</p>
                 <ButtonLink href="/profile/test" variant="soft" size="sm">
                   <GraduationCap aria-hidden />
-                  {data.activeRunId ? t("home.profileTestResume") : t("home.profileTestCta", { min: testMinutes(plan) })}
+                  {data.activeRunId ? t("home.profileTestResume") : t("home.profileTestCta", { min: `${testMinutes(plan, 3)}–${testMinutes(plan, 5)}` })}
                 </ButtonLink>
               </div>
             )}

@@ -1,17 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, ChevronDown, Info, MessagesSquare } from "lucide-react";
+import { ArrowRight, ChevronDown, Compass, Info, MessagesSquare } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { useApi } from "@/hooks/use-api";
 import { cn } from "@/lib/utils";
+import { FORMATS } from "@/domain/learning/decision";
 import type { ProfileView } from "@/types/api";
 import { Card } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { ErrorState, Skeleton } from "@/components/ui/state";
 import { FormatIcon } from "@/components/learning/format-icon";
 import { Mascot } from "@/components/mascot/mascot";
+import { useTour } from "@/components/tour/tour";
 import { NeoExplainer } from "./neo-explainer";
 import { ResultPodium } from "./result-podium";
 import { MythVisual, WhyVisual } from "./result-visuals";
@@ -25,6 +27,7 @@ export function TestResult() {
   const { t, tk, num } = useI18n();
   const { data, error, loading, reload } = useApi<ProfileView>("/api/profile");
   const [neoOpen, setNeoOpen] = useState(false);
+  const tour = useTour();
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (loading || !data) {
@@ -37,7 +40,7 @@ export function TestResult() {
   }
   const s = data.suggestion;
   const sum = data.summary;
-  const f = (["text", "diagram", "practice"] as const).find((x) => x === data.startFormat) ?? null;
+  const f = FORMATS.find((x) => x === data.startFormat) ?? null;
   const hasWinner = Boolean(f && sum && sum.spread !== "none");
 
   const basisText = (() => {
@@ -88,6 +91,10 @@ export function TestResult() {
           )}
         </div>
         <p className="prose-measure mt-3 text-[0.9375rem] text-ink-soft">{basisText}</p>
+        <Button className="mt-5" onClick={tour.start} data-testid="result-tour">
+          <Compass aria-hidden />
+          {t("tour.startLong")}
+        </Button>
       </div>
 
       {sum ? (
@@ -173,7 +180,11 @@ export function TestResult() {
           {t("profile.disclaimer")}
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <ButtonLink href="/profile" size="lg" data-testid="result-to-profile">
+          <Button size="lg" onClick={tour.start} data-testid="result-tour-end">
+            <Compass aria-hidden />
+            {t("tour.startLong")}
+          </Button>
+          <ButtonLink href="/profile" size="lg" variant="secondary" data-testid="result-to-profile">
             {t("test.result.toProfile")}
             <ArrowRight aria-hidden />
           </ButtonLink>

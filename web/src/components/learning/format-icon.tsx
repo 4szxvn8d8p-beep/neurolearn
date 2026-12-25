@@ -1,9 +1,11 @@
-import { FileText, MousePointerClick, PenTool } from "lucide-react";
+import { Clapperboard, FileText, Headphones, MousePointerClick, PenTool } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const MAP = {
   text: { Icon: FileText, cls: "bg-brand-soft text-brand" },
   diagram: { Icon: PenTool, cls: "bg-hint-soft text-hint" },
+  audio: { Icon: Headphones, cls: "bg-grape-soft text-grape" },
+  video: { Icon: Clapperboard, cls: "bg-coral-soft text-[#b0325f]" },
   practice: { Icon: MousePointerClick, cls: "bg-warm-soft text-warm" },
 } as const;
 

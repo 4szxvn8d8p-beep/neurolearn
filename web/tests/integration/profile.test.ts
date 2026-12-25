@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useTempData } from "../helpers/env";
-import { finishRun, getProfileView, recordTrial, runState, startOrResumeRun, updateProfile, chooseStartFormat, latestStartFormat } from "@/server/services/profile";
+import { finishRun, getProfileView, resetAllData, setTourSeen, recordTrial, runState, startOrResumeRun, updateProfile, chooseStartFormat, latestStartFormat } from "@/server/services/profile";
 import { observations } from "@/server/services/progress";
 import { correctAnswer, NETWORKS, type NetworkId } from "@/domain/learning";
 import { getDb } from "@/server/db/client";
@@ -102,6 +102,52 @@ describe("profile trials (Auftrag 04, T01)", () => {
     const st = startOrResumeRun();
     const q = st.questions[0];
     expect(() => recordTrial({ runId: st.run.id, network: q.network, item: "start", phase: "learn", choice: q.options[0], elapsedMs: 100 })).toThrow();
+  });
+});
+
+describe("test with audio and video (owner decision 2026-12-25)", () => {
+  it("runs all five formats and can suggest a sound format", () => {
+    const s = startOrResumeRun("sound");
+    expect(s.run.order).toHaveLength(5);
+    expect(s.progress.total).toBe(30);
+    const hits = { text: 2, diagram: 1, audio: 4, video: 2, practice: 1 };
+    for (let i = 0; i < 5; i++) answerStep(s.run.id, hits);
+    expect(runState(s.run.id).step.type).toBe("pause");
+    answerRecall(s.run.id);
+    const v = finishRun(s.run.id);
+    expect(v.startFormat).toBe("audio");
+    expect(v.summary?.formats.map((f) => f.format)).toEqual(["text", "diagram", "audio", "video", "practice"]);
+    expect(v.explanation?.map((x) => x.key)).toContain("why.audio");
+    expect(latestStartFormat()).toBe("audio");
+  });
+
+  it("the choice with or without sound is open until the first answer, then fixed", () => {
+    const first = startOrResumeRun();
+    expect(startOrResumeRun("sound").run.order).toHaveLength(5);
+    const silent = startOrResumeRun("silent");
+    expect(silent.run.id).toBe(first.run.id);
+    expect(silent.run.order).toHaveLength(3);
+    const q = silent.questions[0];
+    recordTrial({ runId: silent.run.id, network: q.network, item: q.item, phase: q.phase, choice: q.options[0], elapsedMs: 100 });
+    expect(startOrResumeRun("sound").run.order).toEqual(silent.run.order);
+  });
+
+  it("a finished test without sound compares only its three formats", () => {
+    const runId = startOrResumeRun("silent").run.id;
+    for (let i = 0; i < 3; i++) answerStep(runId, { text: 4, diagram: 1, practice: 1 });
+    answerRecall(runId);
+    const v = finishRun(runId);
+    expect(v.suggestion?.tallies.map((t) => t.format)).toEqual(["text", "diagram", "practice"]);
+    expect(v.startFormat).toBe("text");
+  });
+
+  it("the tour is offered until it was seen, and again after a reset", () => {
+    expect(getProfileView().tourSeen).toBe(false);
+    setTourSeen(true);
+    env.restart();
+    expect(getProfileView().tourSeen).toBe(true);
+    resetAllData();
+    expect(getProfileView().tourSeen).toBe(false);
   });
 });
 

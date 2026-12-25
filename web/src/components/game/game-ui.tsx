@@ -142,6 +142,7 @@ export function GameChip() {
       aria-label={t("game.headerChip", { level: game.level.level, xp: game.xp, days: game.week.count, goal: game.week.goal })}
       className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[0.8125rem] font-bold text-white hover:bg-white/15"
       data-testid="game-chip"
+      data-tour="points"
     >
       <span aria-hidden>{t("game.levelShort", { n: game.level.level })}</span>
       <span className="h-3.5 w-px bg-white/25" aria-hidden />

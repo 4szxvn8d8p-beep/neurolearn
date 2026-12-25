@@ -6,13 +6,15 @@ import { useI18n } from "@/i18n/provider";
 import { Mascot } from "@/components/mascot/mascot";
 import { FormatIcon } from "@/components/learning/format-icon";
 
-type Format = "text" | "diagram" | "practice";
+import type { Format } from "@/domain/learning/decision";
 export type PodiumEntry = { format: Format; direct: { correct: number; total: number }; recall: { correct: number; total: number } };
 
 /** Flat colours per face (front / side / top) – no gradients. */
 const COLORS: Record<Format, { front: string; side: string; top: string; light: { front: string; side: string; top: string } }> = {
   text: { front: "#2452ac", side: "#1a3d82", top: "#5c84d4", light: { front: "#9bb5ea", side: "#7f9cd8", top: "#c3d3f4" } },
   diagram: { front: "#00806a", side: "#055246", top: "#3fb39c", light: { front: "#8fd3c3", side: "#6dbcaa", top: "#bfe8de" } },
+  audio: { front: "#6a4fc0", side: "#4d3796", top: "#9782da", light: { front: "#c3b5ec", side: "#a897dd", top: "#ded5f6" } },
+  video: { front: "#b0325f", side: "#7f2144", top: "#d16b90", light: { front: "#e8a9c0", side: "#d58ba6", top: "#f4d0dd" } },
   practice: { front: "#c26a1b", side: "#8a4a14", top: "#e59a57", light: { front: "#f0bf92", side: "#dba575", top: "#f7dcc2" } },
 };
 
@@ -71,9 +73,12 @@ export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winn
     setDragging(false);
   };
 
-  const W = 480;
+  const n = entries.length;
+  // five formats need more room: closer columns on a wider floor
+  const wide = n > 3;
+  const W = wide ? 610 : 480;
   const H = MAX_H + 70;
-  const gap = 150;
+  const gap = wide ? 116 : 150;
   const height = (a: number, b: number) => (b > 0 ? Math.max(MIN_H, (a / b) * MAX_H) : MIN_H);
 
   return (
@@ -94,12 +99,12 @@ export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winn
         style={{ perspective: 1000 }}
         data-testid="result-podium"
       >
-        <div className="absolute left-1/2 top-[40%] origin-center max-sm:top-[44%] max-sm:scale-[0.72]" style={{ width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2 }}>
+        <div className={`absolute left-1/2 top-[40%] origin-center max-sm:top-[44%] ${wide ? "max-sm:scale-[0.54]" : "max-sm:scale-[0.72]"}`} style={{ width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2 }}>
           <div style={{ position: "absolute", inset: 0, transformStyle: "preserve-3d", transform: `rotateX(${TILT}deg) rotateY(${ry}deg)`, transition: dragging ? "none" : "transform 300ms ease-out" }}>
             {/* floor */}
             <div style={{ position: "absolute", left: 0, width: W, top: H - 120, height: 240, background: "#dfe6f1", borderRadius: 28, transform: "rotateX(90deg)" }} />
             {entries.map((e, i) => {
-              const cx = W / 2 + (i - 1) * gap;
+              const cx = W / 2 + (i - (n - 1) / 2) * gap;
               const hd = height(e.direct.correct, e.direct.total);
               const hr = height(e.recall.correct, e.recall.total);
               const col = COLORS[e.format];
@@ -137,9 +142,9 @@ export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winn
       </div>
 
       {/* legend + format names */}
-      <ul className="mt-3 grid grid-cols-3 gap-2 text-center" aria-hidden>
+      <ul className={`mt-3 gap-2 text-center ${wide ? "flex flex-wrap justify-center gap-x-4 sm:grid sm:grid-cols-5" : "grid grid-cols-3"}`} aria-hidden>
         {entries.map((e) => (
-          <li key={e.format} className="flex flex-col items-center gap-1">
+          <li key={e.format} className={`flex items-center gap-1 ${wide ? "max-sm:gap-2 sm:flex-col" : "flex-col"}`}>
             <FormatIcon format={e.format} />
             <span className="text-[0.9375rem] font-extrabold">{tk(`format.${e.format}`)}</span>
           </li>
@@ -156,7 +161,9 @@ export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winn
         </span>
       </div>
 
-      <table className="sr-only">
+      {/* the wrapper is hidden, not the table: a table ignores the 1 px width and would widen the page */}
+      <div className="sr-only">
+      <table>
         <caption>{t("test.result.visual.tableCaption")}</caption>
         <thead>
           <tr>
@@ -175,6 +182,7 @@ export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winn
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

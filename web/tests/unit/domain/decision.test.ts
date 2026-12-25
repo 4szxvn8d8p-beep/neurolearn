@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as ref from "../../../../reference/decision.mts";
-import { decide, preferred, reasonFor, type Round, type Observation } from "@/domain/learning";
+import { decide, preferred, reasonFor, type Round } from "@/domain/learning";
 
 describe("decide – parity with reference/decision.mts", () => {
   it("returns identical results for every valid round up to 5 questions", () => {
@@ -36,7 +36,7 @@ describe("decide – parity with reference/decision.mts", () => {
 });
 
 describe("preferred – parity", () => {
-  const series = (format: Observation["format"], retained: number, n = 3) =>
+  const series = (format: "text" | "diagram" | "practice", retained: number, n = 3) =>
     Array.from({ length: n }, (_, i) => ({ session: `${format}${i}`, topic: "map", level: "A", format, retained, eligible: true }));
   it("matches the reference on the documented cases", () => {
     const text = series("text", 0.6);
@@ -45,7 +45,7 @@ describe("preferred – parity", () => {
     expect(preferred([...text, ...series("diagram", 0.75)], "map", "A")).toBe("diagram");
   });
   it("spec example: 80/60/100 vs 60/60/60 recommends the sketch", () => {
-    const rows: Observation[] = [
+    const rows = [
       ...[0.8, 0.6, 1].map((r, i) => ({ session: `d${i}`, topic: "t", level: "A", format: "diagram" as const, retained: r, eligible: true })),
       ...series("text", 0.6).map((r) => ({ ...r, topic: "t" })),
     ];

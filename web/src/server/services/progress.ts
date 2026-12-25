@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { areas, attempts, decisions, helpEvents, questions, sessions, topics } from "../db/schema";
-import { preferred, rankFormats, reviewEligibility, type EligibilityReason, type Format, type Observation } from "@/domain/learning";
+import { FORMATS, preferred, rankFormats, reviewEligibility, type EligibilityReason, type Format, type Observation } from "@/domain/learning";
 
 export type ObservationRow = Observation & {
   reviewSessionId: string;
@@ -111,7 +111,7 @@ export function progressStats() {
     };
   });
 
-  const byFormat = (["text", "diagram", "practice"] as Format[]).map((format) => {
+  const byFormat = FORMATS.map((format) => {
     const rows = timeline.filter((t) => t.format === format && t.kind === "now" && !t.cards);
     const c = rows.reduce((a, r) => a + r.correct, 0);
     const n = rows.reduce((a, r) => a + r.total, 0);

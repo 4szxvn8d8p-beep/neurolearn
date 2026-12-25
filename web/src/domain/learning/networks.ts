@@ -1,7 +1,7 @@
-import type { Format } from "./decision";
+import { BASE_FORMATS, FORMATS, type Format } from "./decision";
 
 /**
- * Learning material for the profile test: three fictitious "worlds" with the same
+ * Learning material for the profile test: five fictitious "worlds" with the same
  * structure (a route of four stops plus one branch from the second stop), so the
  * formats are compared on equally hard content. Only the theme differs, which keeps
  * the test varied. Stop names are i18n keys (station.<key>), so the language can
@@ -10,9 +10,12 @@ import type { Format } from "./decision";
  * Version 2 (owner decision 2026-12-21): 4 direct questions and 2 recall questions
  * per format instead of 2 + 1. Runs from version 1 used the ids n1–n3 and stay
  * readable through LEGACY_QUESTIONS_PER_FORMAT.
+ *
+ * Owner decision 2026-12-25: audio and video are tried out as well, so there are two
+ * more worlds. Without sound the test uses the first three worlds and base formats.
  */
-export type NetworkId = "m1" | "m2" | "m3";
-export type Theme = "trail" | "parcel" | "signal";
+export type NetworkId = "m1" | "m2" | "m3" | "m4" | "m5";
+export type Theme = "trail" | "parcel" | "signal" | "space" | "treasure";
 
 export type Network = {
   id: NetworkId;
@@ -29,9 +32,11 @@ export const NETWORKS: Record<NetworkId, Network> = {
   m1: { id: "m1", theme: "trail", route: ["gate", "lake", "bridge", "tower"], branch: "farm", distractors: ["mill", "hill"] },
   m2: { id: "m2", theme: "parcel", route: ["depot", "sorting", "harbour", "door"], branch: "locker", distractors: ["airport", "kiosk"] },
   m3: { id: "m3", theme: "signal", route: ["eye", "spark", "wave", "arm"], branch: "memory", distractors: ["ear", "battery"] },
+  m4: { id: "m4", theme: "space", route: ["launchpad", "moonbase", "orbit", "planet"], branch: "comet", distractors: ["satellite", "crater"] },
+  m5: { id: "m5", theme: "treasure", route: ["beach", "cave", "palms", "volcano"], branch: "wreck", distractors: ["lighthouse", "jungle"] },
 };
 
-export const NETWORK_IDS: NetworkId[] = ["m1", "m2", "m3"];
+export const NETWORK_IDS: NetworkId[] = ["m1", "m2", "m3", "m4", "m5"];
 
 /**
  * Question order matters: a question text may name a stop only after that stop was
@@ -68,16 +73,25 @@ export type ProfileQuestion = {
   options: string[];
 };
 
+/** "sound" = all formats, "silent" = without audio and video (no headphones, no hearing, less time). */
+export const TEST_MODES = ["sound", "silent"] as const;
+export type TestMode = (typeof TEST_MODES)[number];
+
+export function formatsForMode(mode: TestMode): readonly Format[] {
+  return mode === "sound" ? FORMATS : BASE_FORMATS;
+}
+
 /** Latin square: run index rotates both the assignment of materials to formats and the order. */
-export function assignmentForRun(runIndex: number): { order: Format[]; networkFor: Record<Format, NetworkId> } {
-  const formats: Format[] = ["text", "diagram", "practice"];
-  const k = ((runIndex % 3) + 3) % 3;
+export function assignmentForRun(runIndex: number, mode: TestMode = "silent"): { order: Format[]; networkFor: Partial<Record<Format, NetworkId>> } {
+  const formats = formatsForMode(mode);
+  const n = formats.length;
+  const k = ((runIndex % n) + n) % n;
   const order = [...formats.slice(k), ...formats.slice(0, k)];
   // shift material assignment by a different step so pairs vary independently of order
-  const shift = (Math.floor(runIndex / 3) + k) % 3;
-  const networkFor = {} as Record<Format, NetworkId>;
+  const shift = (Math.floor(runIndex / n) + k) % n;
+  const networkFor: Partial<Record<Format, NetworkId>> = {};
   formats.forEach((f, i) => {
-    networkFor[f] = NETWORK_IDS[(i + shift) % 3];
+    networkFor[f] = NETWORK_IDS[(i + shift) % n];
   });
   return { order, networkFor };
 }

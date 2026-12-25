@@ -16,6 +16,7 @@ import { useGame } from "@/components/game/game-provider";
 import { MascotHelper } from "@/components/mascot/mascot-helper";
 import { Mascot } from "@/components/mascot/mascot";
 import { Backdrop, HeaderWave } from "./backdrop";
+import { TourProvider } from "@/components/tour/tour";
 import { BrowserModelHost } from "@/components/ai/browser-model";
 
 const NAV = [
@@ -87,6 +88,14 @@ function GameRouteSync({ path }: { path: string }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <TourProvider>
+      <Shell>{children}</Shell>
+    </TourProvider>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const { health } = useStatus();
   return (
@@ -111,7 +120,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="hidden sm:block">
               <LanguageSwitch />
             </div>
-            <Link href="/settings" aria-label={t("nav.settings")} className="grid size-9 place-items-center rounded-[10px] text-white/70 hover:bg-white/10 hover:text-white">
+            <Link href="/settings" data-tour="settings" aria-label={t("nav.settings")} className="grid size-9 place-items-center rounded-[10px] text-white/70 hover:bg-white/10 hover:text-white">
               <Settings className="size-5" aria-hidden />
             </Link>
           </div>

@@ -1,5 +1,5 @@
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { biologyPdf } from "../helpers/biology-pdf";
 import { noHorizontalOverflow } from "./helpers";
 
@@ -41,6 +41,13 @@ test("US: English by default, school levels, inches and feet from upload to feed
   await topic.getByTestId("start-topic").click();
   await page.waitForURL(/\/learn\//);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("A route is 4 inches long on the map. How many feet is it in real life?");
+
+  // the explanation as a video: segments are added up; without a voice on this device audio is not offered
+  await page.getByRole("radio", { name: "Video", exact: true }).click();
+  await page.getByTestId("film-play").click();
+  await expect(page.getByTestId("scale-film")).toContainText("2 × 2,000 ft = 4,000 ft");
+  await expect(page.getByRole("radio", { name: "Audio", exact: true })).toBeDisabled();
+  await page.getByRole("radio", { name: "Text", exact: true }).click();
   await page.getByText("8,000 ft", { exact: true }).click();
   await page.getByTestId("submit-answer").click();
   await expect(page.getByTestId("feedback")).toHaveAttribute("data-correct", "true");
@@ -108,3 +115,87 @@ test("own notes without AI: fill-in tasks, a mistake, the next step and progress
   await expect(page.getByTestId("next-review")).toBeVisible();
   await noHorizontalOverflow(page);
 });
+
+test("test with sound: audio and video play, then the tour through the app", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/settings");
+  await expect(page.getByTestId("settings-tour")).toBeVisible();
+  await patchProfile(page, { ageGroup: "junior", tourSeen: false });
+  await page.goto("/profile/test");
+  await expect(page.getByTestId("mode-sound")).toContainText("25 questions");
+  await page.getByTestId("intro-start").click();
+  const played: string[] = [];
+  for (let world = 1; world <= 5; world++) {
+    if (world > 1) await page.getByTestId("brain-next").click();
+    await expect(page.getByText(`Experiment ${world} of 5`)).toBeVisible();
+    for (const kind of ["audio-player", "video-player"]) {
+      if (!(await page.getByTestId(kind).count())) continue;
+      const player = page.getByTestId(kind);
+      await player.getByTestId("play").click();
+      await expect(player.getByTestId("play-time")).toHaveText(/0:0[1-9] \/ 0:(0[5-9]|1\d)/);
+      // the pause of the test also stops the sound, and it stays stopped
+      await page.getByRole("button", { name: "Pause", exact: true }).click();
+      const at = await player.getByTestId("play-time").textContent();
+      await page.waitForTimeout(1200);
+      expect(await player.getByTestId("play-time").textContent()).toBe(at);
+      await page.getByRole("button", { name: "Resume" }).click();
+      played.push(kind);
+    }
+    await page.getByTestId("learned").click();
+    for (let q = 0; q < 3; q++) await answerTrial(page);
+  }
+  expect(played.sort()).toEqual(["audio-player", "video-player"]);
+  await expect(page.getByTestId("to-recall")).toBeEnabled({ timeout: 40_000 });
+  await page.getByTestId("to-recall").click();
+  for (let q = 0; q < 10; q++) await answerTrial(page);
+  await page.getByRole("radio", { name: "Video" }).click();
+  await page.getByTestId("finish-test").click();
+  await expect(page.getByTestId("test-result")).toBeVisible();
+
+  // the tour starts from the result and points at the real elements
+  await page.getByTestId("result-tour").click();
+  const tour = page.getByTestId("tour");
+  for (const [step, target] of [["welcome", null], ["today", "next-step"], ["points", "points"], ["areas", "create-area"], ["flow", null], ["profile", "start-format"], ["settings", "settings"], ["neo", "neo"]] as const) {
+    await expect(tour).toHaveAttribute("data-step", step);
+    await expect(tour.getByRole("heading")).toBeFocused();
+    if (target) {
+      await expect(page.getByTestId("tour-spot")).toBeVisible();
+      await expect
+        .poll(async () => {
+          const spot = await page.getByTestId("tour-spot").boundingBox();
+          const el = await page.locator(`[data-tour="${target}"]:visible`).first().boundingBox();
+          return spot && el ? Math.round(Math.abs(spot.x + 8 - el.x) + Math.abs(spot.y + 8 - el.y)) : 999;
+        })
+        .toBeLessThanOrEqual(2);
+    }
+    if (step !== "neo") await page.getByTestId("tour-next").click();
+  }
+  await page.getByTestId("tour-done").click();
+  await expect(tour).toHaveCount(0);
+
+  // seen once: no offer on Today, but the settings can start it again; Escape ends it
+  await page.goto("/");
+  await expect(page.getByTestId("primary-action")).toBeVisible();
+  await expect(page.getByTestId("tour-offer")).toHaveCount(0);
+  await page.goto("/settings");
+  await page.getByTestId("settings-tour").click();
+  await expect(tour).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tour).toHaveCount(0);
+  await patchProfile(page, { ageGroup: "senior" });
+});
+
+/** From the page itself, so it also reaches the service worker of the browser version. */
+async function patchProfile(page: Page, body: Record<string, unknown>) {
+  const status = await page.evaluate(async (b) => (await fetch("/api/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })).status, body);
+  expect(status).toBe(200);
+}
+
+/** Answers the visible trial question with the first option. */
+async function answerTrial(page: Page) {
+  const q = page.getByTestId("trial-question");
+  const key = await q.getAttribute("data-key");
+  await q.locator("fieldset").first().locator("label").first().click();
+  await page.getByTestId("trial-submit").click();
+  await expect(page.locator(`[data-testid="trial-question"][data-key="${key}"]`)).toHaveCount(0);
+}

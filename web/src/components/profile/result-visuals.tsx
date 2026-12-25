@@ -1,14 +1,16 @@
 "use client";
 
-import { AlignLeft, ArrowRight, BookOpenText, Brain, Check, CircleCheck, CloudSun, Dices, Hand, Image as ImageIcon, Library, ListOrdered, Plus, Type, X, type LucideIcon } from "lucide-react";
+import { AlignLeft, ArrowRight, BookOpenText, Brain, Check, CircleCheck, CloudSun, Dices, Ear, Hand, Image as ImageIcon, Library, ListOrdered, Plus, Type, Volume2, X, type LucideIcon } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { cn } from "@/lib/utils";
 
-type Format = "text" | "diagram" | "practice";
+import type { Format } from "@/domain/learning/decision";
 
 const WHY: Record<Format, { icons: [LucideIcon, LucideIcon, LucideIcon]; join: "plus" | "arrow"; tone: string; soft: string }> = {
   text: { icons: [AlignLeft, BookOpenText, ListOrdered], join: "arrow", tone: "text-brand", soft: "bg-brand-soft" },
   diagram: { icons: [Type, ImageIcon, Brain], join: "plus", tone: "text-hint", soft: "bg-hint-soft" },
+  audio: { icons: [Ear, Brain, ListOrdered], join: "arrow", tone: "text-grape", soft: "bg-grape-soft" },
+  video: { icons: [ImageIcon, Volume2, Brain], join: "plus", tone: "text-[#b0325f]", soft: "bg-coral-soft" },
   practice: { icons: [Hand, CircleCheck, Brain], join: "arrow", tone: "text-warm", soft: "bg-warm-soft" },
 };
 

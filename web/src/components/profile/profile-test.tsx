@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Accessibility, Brain, Calculator, Check, Clock, HelpCircle, Pause, Play, Timer } from "lucide-react";
+import { Accessibility, Brain, Calculator, Check, Clock, HelpCircle, Pause, Play, Timer, Volume2, VolumeX } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { Mascot } from "@/components/mascot/mascot";
 import { api, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { NETWORKS, type NetworkId } from "@/domain/learning/networks";
+import { NETWORKS, formatsForMode, type NetworkId, type TestMode } from "@/domain/learning/networks";
+import { FORMATS } from "@/domain/learning/decision";
 import { makeSum, testMinutes, testQuestionCount, type TestPlan } from "@/domain/learning/age";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,7 +22,7 @@ import type { RunState } from "@/types/api";
 import { LearnMaterial, ThemeBadge } from "./test-material";
 import { TestResult } from "./test-result";
 
-/** Fact shown before experiment 2 and 3; "forgetting" belongs to the pause. */
+/** Facts shown between the experiments in turn; "forgetting" belongs to the pause. */
 const BRAIN_FACTS = ["retrieval", "workingMemory"] as const;
 
 /** Countdown that stops while paused or while the tab is hidden. */
@@ -153,7 +154,7 @@ function LearnStep({ state, onState }: { state: RunState; onState: (s: RunState)
         <div className="flex flex-wrap items-center gap-2">
           <ThemeBadge id={step.network} />
           <p className="eyebrow">
-            {t("test.experiment", { n: step.position })} <span aria-hidden>·</span> {phase === "learn" ? t("test.learnPhase") : t("test.questionPhase")}
+            {t("test.experiment", { n: step.position, total: state.run.order.length })} <span aria-hidden>·</span> {phase === "learn" ? t("test.learnPhase") : t("test.questionPhase")}
           </p>
         </div>
         {phase === "learn" ? (
@@ -184,7 +185,7 @@ function LearnStep({ state, onState }: { state: RunState; onState: (s: RunState)
             <h1 className="text-[1.625rem] font-black sm:text-[1.875rem]">{t(`test.formatTitle.${format as "text"}`)}</h1>
             <div className="relative mt-6 min-h-40">
               <div className={cn(paused && "pointer-events-none select-none opacity-0")} aria-hidden={paused}>
-                {state.network ? <LearnMaterial format={format} id={state.network.id as NetworkId} /> : null}
+                {state.network ? <LearnMaterial format={format} id={state.network.id as NetworkId} paused={paused} /> : null}
               </div>
               {paused ? (
                 <div className="absolute inset-0 grid place-items-center">
@@ -305,14 +306,12 @@ function PauseStep({ onGo, plan }: { onGo: () => void; plan: TestPlan }) {
   );
 }
 
-type StepKey = "w1" | "w2" | "w3" | "recall" | "survey";
+type StepKey = `w${number}` | "recall" | "survey";
 
-function Stepper({ current }: { current: StepKey }) {
+function Stepper({ current, worlds }: { current: StepKey; worlds: number }) {
   const { t } = useI18n();
   const steps: Array<[StepKey, string]> = [
-    ["w1", t("test.stepWorld", { n: 1 })],
-    ["w2", t("test.stepWorld", { n: 2 })],
-    ["w3", t("test.stepWorld", { n: 3 })],
+    ...Array.from({ length: worlds }, (_, i): [StepKey, string] => [`w${i + 1}`, t("test.stepWorld", { n: i + 1 })]),
     ["recall", t("test.stepRecall")],
     ["survey", t("test.stepSurvey")],
   ];
@@ -332,8 +331,11 @@ function Stepper({ current }: { current: StepKey }) {
   );
 }
 
-function Intro({ onStart, plan }: { onStart: () => void; plan: TestPlan }) {
+function Intro({ onStart, plan }: { onStart: (mode: TestMode) => Promise<void>; plan: TestPlan }) {
   const { t } = useI18n();
+  const [mode, setMode] = useState<TestMode>("sound");
+  const [busy, setBusy] = useState(false);
+  const worlds = formatsForMode(mode).length;
   const steps = [
     { n: 1, title: t("test.introSteps.learn"), text: t("test.introSteps.learnText", { s: plan.learnSeconds }), cls: "bg-brand text-white" },
     { n: 2, title: t("test.introSteps.ask"), text: t("test.introSteps.askText", { n: plan.learnItems.length }), cls: "bg-hint text-white" },
@@ -364,9 +366,48 @@ function Intro({ onStart, plan }: { onStart: () => void; plan: TestPlan }) {
             </li>
           ))}
         </ol>
+        <fieldset>
+          <legend className="font-extrabold">{t("test.mode.title")}</legend>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {(["sound", "silent"] as const).map((m) => {
+              const on = mode === m;
+              const Icon = m === "sound" ? Volume2 : VolumeX;
+              const count = formatsForMode(m).length;
+              return (
+                <label
+                  key={m}
+                  data-testid={`mode-${m}`}
+                  className={cn(
+                    "flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border-2 p-4 has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand",
+                    on ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-line-strong",
+                  )}
+                >
+                  <input type="radio" name="test-mode" value={m} checked={on} onChange={() => setMode(m)} className="sr-only" />
+                  <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", on ? "bg-brand text-white" : "bg-ink/[0.06] text-ink-soft")}>
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  <span>
+                    <span className="block font-extrabold">{t(`test.mode.${m}`)}</span>
+                    <span className="block text-[0.9375rem] text-ink-soft">{t(`test.mode.${m}Text`)}</span>
+                    <span className="mt-1 block text-[0.875rem] text-muted">{t("test.mode.facts", { n: testQuestionCount(plan, count), min: testMinutes(plan, count) })}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[0.9375rem] font-semibold text-ink-soft">{t("test.introFacts", { n: testQuestionCount(plan), min: testMinutes(plan) })}</p>
-          <Button size="lg" onClick={onStart} data-testid="intro-start">
+          <p className="text-[0.9375rem] font-semibold text-ink-soft">{t("test.introFacts", { n: testQuestionCount(plan, worlds), min: testMinutes(plan, worlds) })}</p>
+          <Button
+            size="lg"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await onStart(mode);
+              setBusy(false);
+            }}
+            data-testid="intro-start"
+          >
             {t("test.introStart")}
             <Play aria-hidden />
           </Button>
@@ -376,7 +417,7 @@ function Intro({ onStart, plan }: { onStart: () => void; plan: TestPlan }) {
   );
 }
 
-function Survey({ runId, onDone }: { runId: string; onDone: () => void }) {
+function Survey({ runId, formats, onDone }: { runId: string; formats: string[]; onDone: () => void }) {
   const { t, tk } = useI18n();
   const [preferred, setPreferred] = useState<string | null>(null);
   const [motivation, setMotivation] = useState<number | null>(null);
@@ -413,9 +454,8 @@ function Survey({ runId, onDone }: { runId: string; onDone: () => void }) {
             onChange={(v) => setPreferred(v === "none" ? null : v)}
             options={[
               { value: "none", label: t("test.noAnswer") },
-              { value: "text", label: t("format.text") },
-              { value: "diagram", label: t("format.diagram") },
-              { value: "practice", label: t("format.practice") },
+              // in the fixed order of the formats, not in the order of this run
+              ...FORMATS.filter((f) => formats.includes(f)).map((f) => ({ value: f, label: t(`format.${f}`) })),
             ]}
           />
         </div>
@@ -484,6 +524,16 @@ export function ProfileTest() {
     }
   }, []);
 
+  /** From the intro: fixes whether audio and video are part of this run. */
+  const begin = useCallback(async (mode: TestMode) => {
+    try {
+      setState(await api<RunState>("/api/profile/run", { json: { mode } }));
+      setStarted(true);
+    } catch (e) {
+      setError(e instanceof ApiError ? e : new ApiError(0, "generic", "error.generic"));
+    }
+  }, []);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- start or resume the run once
     void start();
@@ -518,10 +568,10 @@ export function ProfileTest() {
               {t("test.skipTest")}
             </Button>
           </div>
-          <Stepper current={current} />
+          <Stepper current={current} worlds={state.run.order.length} />
         </div>
       ) : null}
-      {showIntro ? <Intro onStart={() => setStarted(true)} plan={state.plan} /> : null}
+      {showIntro ? <Intro onStart={begin} plan={state.plan} /> : null}
       {!showIntro && showBreak && step.type === "learn" ? (
         <BrainBreak position={step.position} fact={BRAIN_FACTS[(step.position - 2) % BRAIN_FACTS.length]} onGo={() => setBreaksSeen((xs) => [...xs, step.position])} />
       ) : null}
@@ -532,7 +582,7 @@ export function ProfileTest() {
           <div className="flex flex-wrap items-center gap-2 border-b-2 border-line bg-surface-2 px-5 py-3 sm:px-8">
             <ThemeBadge id={step.network} />
             <p className="eyebrow">
-              {t("test.recallTitle")} · {t("test.experiment", { n: step.position })}
+              {t("test.recallTitle")} · {t("test.experiment", { n: step.position, total: state.run.order.length })}
             </p>
           </div>
           <div className="p-5 sm:p-8">
@@ -550,7 +600,7 @@ export function ProfileTest() {
           </div>
         </Card>
       ) : null}
-      {step.type === "survey" ? <Survey runId={state.run.id} onDone={() => setFinished(true)} /> : null}
+      {step.type === "survey" ? <Survey runId={state.run.id} formats={state.run.order} onDone={() => setFinished(true)} /> : null}
       {step.type === "done" ? (
         <Card className="p-6">
           <div className="flex flex-col items-center gap-4 text-center">

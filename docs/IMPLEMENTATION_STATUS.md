@@ -57,6 +57,12 @@
     - **Speichern im Browser:** fehlgeschlagene Schreibvorgänge werden wiederholt und angezeigt, eine Transaktion pro Speicherung, Daten werden erst nach der Aktivierung eines neuen Service Workers gelesen (vorher konnte ein Update neuere Daten überschreiben). Sicherung als Datei unter Einstellungen (`sw/backup.ts`).
     - **PDF.js 6.5** wegen GHSA-hq66-cqwq-w95j. Sieben ungenutzte Pakete entfernt.
     - US-Prüfungsarten (Quiz, Unit test, Midterm, Final, AP Exam nur High School) und Fächervorschläge.
+36. Audio und Video im Lernprofil-Test, Führung durch die App (Auftrag Owner 2026-12-25):
+    - **Fünf Formate:** `FORMATS` = text, diagram, audio, video, practice. Zwei neue Lernwelten (m4 Rakete, m5 Schatzpfad), jedes Format bekommt eine eigene Welt (lateinisches Quadrat). Vor dem Start wählt man «Mit Ton» (5 Welten) oder «Ohne Ton» (3 Welten wie bisher, `TEST_MODES`); die Wahl ist bis zur ersten Antwort änderbar. Ausgewertet werden nur die Formate des Durchlaufs, alte Durchläufe bleiben gültig. Keine Migration nötig.
+    - **Ton:** 15 vorab erzeugte Aufnahmen (`public/audio/test`, `scripts/make-test-audio.py`, freie Piper-Stimmen, Lizenzen im README dort). Alle hören dieselbe Aufnahme. Bei einer Textänderung in `network.*` müssen Aufnahmen und `audio-cues.ts` neu erzeugt werden.
+    - **Video:** animierte Zeichnung, getaktet durch dieselbe Aufnahme (`narrated-material.tsx`), Untertitel zuschaltbar. Vor Beginn und nach Ende ist das Bild abgedeckt, sonst wäre das Standbild einfach die Skizze.
+    - **Lerneinheiten:** Massstab-Erklärung auch als Audio (Vorlesestimme des Geräts, nur lokale Stimmen: `lib/speech.ts`) und Video (Abschnitte wachsen). Ohne lokale Stimme wechselt eine Audio-Einheit auf Text, damit der Formatvergleich nichts zählt, was niemand gehört hat.
+    - **Führung:** 8 Schritte (`domain/tour.ts`, `components/tour/tour.tsx`) zeigen auf echte Elemente (`data-tour`). Start nach dem Testergebnis, als Angebot auf «Heute» (bis gesehen oder abgelehnt, Einstellung `tour_seen`) und unter Einstellungen.
 
 ## Arbeitspakete
 - [x] 01 Bestand prüfen
@@ -78,14 +84,15 @@
 ## Durchgeführte Tests
 Letzter vollständiger Lauf am 2026-12-25:
 - `node --test reference/decision.test.mjs` → 17/17
-- Vitest → 26 Dateien, 202/202
-- `npm run test:e2e` → 17/17 (Server-Version, Chromium)
-- `npm run test:e2e:static` → 19/19 (Browser-Version: zusätzlich erzwungenes Neuladen, fehlgeschlagenes Speichern, Sicherung)
+- Vitest → 27 Dateien, 213/213
+- `npm run test:e2e` → 18/18 (Server-Version, Chromium)
+- `npm run test:e2e:static` → 20/20 (Browser-Version: zusätzlich erzwungenes Neuladen, fehlgeschlagenes Speichern, Sicherung)
 - `npm run lint`, `npm run typecheck`, `npm run build`, `npm run build:pages` → fehlerfrei
 - axe (WCAG A/AA und Best Practices) auf Formular, Bereich, Themen, Aufgabe, Rückmeldung, Zusammenfassung, Heute, Profil, Einstellungen, Nicht-gefunden-Seite
 - Nicht geprüft: echtes Sprachmodell (kein WebGPU hier), Firefox und Safari, Screenreader
 
 ## Manuelle Schritte
+- Aufnahmen des Tests in allen drei Sprachen anhören (bisher nur mit Spracherkennung geprüft).
 - Browser-KI in Chrome oder Edge mit Grafikkarte laden und Coach, Themenvorschläge und Aufgabenentwürfe durchspielen.
 - Ollama installieren, `ollama pull qwen3:4b` (die App erkennt das Modell ohne Neustart) und Coach, Themenvorschläge und Aufgabenentwürfe einmal mit echtem Modell durchspielen.
 - Screenreader-Test (NVDA/VoiceOver).
