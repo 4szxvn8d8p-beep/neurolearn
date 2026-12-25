@@ -3,7 +3,7 @@
 > Wird nach jedem Arbeitspaket aktualisiert, damit die Arbeit nach einem Kontextwechsel nahtlos weitergehen kann.
 
 ## Aktueller Stand
-- Datum: 2026-12-21 · App gesichert auf Branch `app-v1`, Browser-Version auf Branch `pages-browser`
+- Datum: 2026-12-25 · Code auf Branch `main`, veröffentlichte Browser-Version auf Branch `gh-pages` (https://4szxvn8d8p-beep.github.io/neurolearn/)
 - **Alle Arbeitsaufträge 01–12 umgesetzt.** Lint, Typecheck, Unit-/Integrationstests, E2E und Build sind grün (siehe unten).
 - Offen bleibt nur der manuelle Test mit einem echten Ollama-Modell (in dieser Umgebung nicht installiert).
 
