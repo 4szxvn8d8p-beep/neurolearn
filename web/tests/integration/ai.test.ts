@@ -6,7 +6,6 @@ import { AIError } from "@/server/ai/types";
 
 type Call = { url: string; body?: unknown };
 
-/** Fake fetch for a local Ollama; records every URL to prove no external call happens. */
 function fakeFetch(opts: { models?: string[]; replies?: string[]; hang?: boolean; down?: boolean }, calls: Call[]): typeof fetch {
   let i = 0;
   return (async (input: RequestInfo | URL, init?: RequestInit) => {

@@ -1,10 +1,6 @@
 import { z, type ZodType } from "zod";
 import { AIError, type AIProvider, type ChatMessage } from "./types";
 
-/**
- * Sends a chat with a JSON schema and validates the reply with Zod.
- * An invalid result gets exactly one correction attempt (spec page 9).
- */
 export async function generateStructured<T>(provider: AIProvider, messages: ChatMessage[], schema: ZodType<T>): Promise<T> {
   const jsonSchema = z.toJSONSchema(schema);
   let convo = messages;

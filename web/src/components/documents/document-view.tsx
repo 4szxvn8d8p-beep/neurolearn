@@ -21,13 +21,11 @@ import type { DocumentDetail } from "@/types/api";
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 
-/** Highlights the quoted evidence (whitespace-insensitive) inside the page text. */
 function Highlighted({ text, quote }: { text: string; quote: string | null }) {
   const parts = useMemo(() => {
     if (!quote) return null;
     const q = norm(quote);
     if (!q) return null;
-    // map every non-collapsed char of normalized text back to the original index
     const map: number[] = [];
     let flat = "";
     let prevSpace = false;

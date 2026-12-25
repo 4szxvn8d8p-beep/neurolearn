@@ -22,14 +22,12 @@ export function fixturePath(): string {
   return p;
 }
 
-/** True when the separate demo data set is active. */
 export function isDemo() {
   return config().mode === "demo";
 }
 
 let seeding: Promise<void> | null = null;
 
-/** Seeds the demo data set once (only in demo mode, only into the demo data directory). */
 export async function ensureDemoSeed() {
   if (!isDemo()) return;
   const db = getDb();
@@ -40,11 +38,6 @@ export async function ensureDemoSeed() {
   await seeding;
 }
 
-/**
- * A clearly labelled, fictitious example history ("Example history") so the profile
- * charts can be explained. All sessions are marked prepared and never count
- * for the format comparison. The live demo creates its own area separately.
- */
 async function seedExampleHistory() {
   const db = getDb();
   if (db.select().from(settings).where(eq(settings.key, SEED_KEY)).get()) return;
@@ -98,7 +91,6 @@ function answerFor(q: typeof questions.$inferSelect, correct: boolean): Record<s
   return { index: (Number(key.index) + 1) % 4 };
 }
 
-/** Deletes only the demo data directory and seeds it again. */
 export async function resetDemo() {
   if (!isDemo()) throw new AppError("demo_only", 403);
   const dir = config().dataDir;

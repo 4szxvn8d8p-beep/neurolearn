@@ -14,7 +14,6 @@ const WHY: Record<Format, { icons: [LucideIcon, LucideIcon, LucideIcon]; join: "
   practice: { icons: [Hand, CircleCheck, Brain], join: "arrow", tone: "text-warm", soft: "bg-warm-soft" },
 };
 
-/** "Why might this work for you?" as three pictures: e.g. word + picture → two ways to remember. */
 export function WhyVisual({ format }: { format: Format }) {
   const { t, tk } = useI18n();
   const w = WHY[format];
@@ -48,7 +47,6 @@ export function WhyVisual({ format }: { format: Format }) {
   );
 }
 
-/** "Am I a visual learner?" – answered visually: no fixed type, but a result for today and this topic. */
 export function MythVisual({ format, questions }: { format: Format | null; questions: number }) {
   const { t, tk } = useI18n();
   const type = tk(`test.result.visual.type.${format ?? "diagram"}`);

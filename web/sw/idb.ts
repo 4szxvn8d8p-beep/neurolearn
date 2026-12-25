@@ -1,4 +1,3 @@
-/** Minimal IndexedDB key/value helpers for the service worker. */
 const DB_NAME = "neurolearn";
 const STORES = ["files"] as const;
 type Store = (typeof STORES)[number];
@@ -14,7 +13,6 @@ function open(): Promise<IDBDatabase> {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
-  // a failed open must not block every later try
   dbp.catch(() => {
     dbp = null;
   });
@@ -29,7 +27,6 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
-/** Writes and deletes in one transaction: either everything is saved or nothing. */
 export async function idbApply(store: Store, put: Array<[key: string, value: unknown]>, del: string[]) {
   const tx = (await open()).transaction(store, "readwrite");
   const os = tx.objectStore(store);

@@ -52,11 +52,6 @@ function getRun(runId: string) {
   return r;
 }
 
-/**
- * Starts a new run or resumes the active one (pause and later continuation).
- * `mode` (with or without sound) can change until the first answer is stored;
- * after that the running test keeps its formats.
- */
 export function startOrResumeRun(mode?: TestMode) {
   const db = getDb();
   const active = db.select().from(profileRuns).where(eq(profileRuns.status, "active")).orderBy(desc(profileRuns.startedAt)).get();
@@ -68,12 +63,10 @@ export function startOrResumeRun(mode?: TestMode) {
     }
     return runState(active.id);
   }
-  // an unfinished run from the previous test version cannot be continued with the new material
   if (active) db.update(profileRuns).set({ status: "abandoned", finishedAt: now() }).where(eq(profileRuns.id, active.id)).run();
   const runIndex = db.select({ n: sql<number>`count(*)` }).from(profileRuns).get()!.n;
   const { order, networkFor } = assignmentForRun(runIndex, mode);
   const id = newId();
-  // the age band is fixed per run, so a later change in the settings does not mix question sets
   const ageGroup = getProfileRow().ageGroup ?? null;
   db.insert(profileRuns).values({ id, runIndex, order, assignment: networkFor, status: "active", ageGroup, startedAt: now() }).run();
   updateProfile({ onboarding: "in_progress" });
@@ -87,7 +80,6 @@ type Step =
   | { type: "survey" }
   | { type: "done" };
 
-/** Full run state, reconstructed from stored trials. A reload or language switch keeps it. */
 export function runState(runId: string) {
   const run = getRun(runId);
   const trials = getDb().select().from(profileTrials).where(eq(profileTrials.runId, runId)).orderBy(asc(profileTrials.id)).all();
@@ -121,17 +113,12 @@ export function runState(runId: string) {
     run: { id: run.id, runIndex: run.runIndex, order, assignment, status: run.status, accessibilitySwitch: run.accessibilitySwitch, startFormat: run.startFormat, startBasis: run.startBasis, ageGroup: plan.ageGroup },
     plan,
     step,
-    // the network to learn is only sent during its learn step
     network: network ? { id: network.id, theme: network.theme, route: network.route, branch: network.branch } : null,
     questions: stepQuestions,
     progress: { answered: trials.length, total: order.length * (plan.learnItems.length + plan.recallItems.length) },
   };
 }
 
-/**
- * POST /profile/trials: stores the first answer per run, network, item and phase,
- * with active time and optional confidence. Correctness is computed here.
- */
 export function recordTrial(input: { runId: string; network: NetworkId; item: TrialItem; phase: "learn" | "recall"; choice: string; elapsedMs: number; confidence?: number | null }) {
   const db = getDb();
   const run = getRun(input.runId);
@@ -169,7 +156,6 @@ export function recordTrial(input: { runId: string; network: NetworkId; item: Tr
   return { correct, state: runState(run.id) };
 }
 
-/** Accessibility-related format change: the comparison for this run is dropped. */
 export function markAccessibilitySwitch(runId: string) {
   getDb().update(profileRuns).set({ accessibilitySwitch: true }).where(eq(profileRuns.id, runId)).run();
   return runState(runId);
@@ -192,7 +178,6 @@ export function finishRun(runId: string) {
 
 type RunRow = typeof profileRuns.$inferSelect;
 
-/** Runs of the first test version asked fewer questions per format. */
 function questionsPerFormat(run: RunRow) {
   return isCurrentAssignment(run.assignment) ? testPlan(run.ageGroup).learnItems.length : LEGACY_QUESTIONS_PER_FORMAT;
 }
@@ -220,7 +205,6 @@ export function chooseStartFormat(format: Format | null) {
 
 const TOUR_KEY = "tour_seen";
 
-/** The tour through the app is offered until it was finished or skipped once. */
 export function setTourSeen(seen: boolean) {
   const db = getDb();
   if (!seen) db.delete(settings).where(eq(settings.key, TOUR_KEY)).run();
@@ -231,7 +215,6 @@ export function tourSeen(): boolean {
   return getDb().select().from(settings).where(eq(settings.key, TOUR_KEY)).get() !== undefined;
 }
 
-/** The format a new unit starts with: own choice first, then the last completed run. */
 export function latestStartFormat(): Format | null {
   const db = getDb();
   const chosen = db.select().from(settings).where(eq(settings.key, CHOSEN_KEY)).get()?.value;
@@ -240,7 +223,6 @@ export function latestStartFormat(): Format | null {
   return isFormat(run?.startFormat) ? run.startFormat : null;
 }
 
-/** GET /profile: start value and later observations stay separate. */
 export function getProfileView() {
   const db = getDb();
   const p = getProfileRow();
@@ -294,7 +276,6 @@ export function getProfileView() {
   };
 }
 
-/** Counts shown before the reset is confirmed. */
 export function resetPreview() {
   const db = getDb();
   return {
@@ -304,7 +285,6 @@ export function resetPreview() {
   };
 }
 
-/** Deletes all local learning data, files, test results and voluntary profile answers. */
 export function resetAllData() {
   const db = getDb();
   const docs = db.select({ storageKey: documents.storageKey }).from(documents).all();
@@ -316,7 +296,6 @@ export function resetAllData() {
     tx.run(sql`DELETE FROM profile`);
     tx.run(sql`DELETE FROM settings WHERE key <> 'clock_offset_ms'`);
   });
-  // remove orphaned files, if any
   const dir = config().uploadDir;
   if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) fs.rmSync(`${dir}/${f}`, { force: true });
   db.$client.exec("INSERT INTO chunks_fts(chunks_fts) VALUES('rebuild')");

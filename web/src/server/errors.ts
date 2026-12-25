@@ -1,4 +1,3 @@
-/** Errors with a stable code, an i18n message key and HTTP status (spec page 10). */
 export class AppError extends Error {
   constructor(
     public code: string,

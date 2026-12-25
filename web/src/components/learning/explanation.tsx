@@ -8,13 +8,8 @@ import { INTL } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
-/** One map unit (1 cm or 1 inch) stands for `per` ground units. */
 export type MapUnit = { unit: "cm" | "in"; per: number; ground: string };
 
-/**
- * Segment bar like the mockup: each block is one map unit and stands for
- * `map.per` ground units. Purely illustrative, with a text alternative.
- */
 export function ScaleBar({ n, map, highlight }: { n: number; map: MapUnit; highlight?: number }) {
   const { t, num } = useI18n();
   const [showText, setShowText] = useState(false);
@@ -46,7 +41,6 @@ export function ScaleBar({ n, map, highlight }: { n: number; map: MapUnit; highl
   );
 }
 
-/** Interactive variant: the learner lays segments and sees the running total. */
 function SegmentBuilder({ map }: { map: MapUnit }) {
   const { t, num } = useI18n();
   const [n, setN] = useState(1);
@@ -69,10 +63,8 @@ function SegmentBuilder({ map }: { map: MapUnit }) {
   );
 }
 
-/** The calculation rule in words a voice can read: "One inch on the map equals 2000 feet". */
 function useSpokenRule(map: MapUnit) {
   const { t, tk, locale } = useI18n();
-  // no thousands separator: voices read "2 000" as two numbers
   const per = new Intl.NumberFormat(INTL[locale], { useGrouping: false }).format(map.per);
   return t("explain.speech", { one: tk(`explain.one.${map.unit}`), per: `${per} ${tk(`explain.ground.${map.ground}`)}`, unit: tk(`explain.unit.${map.unit}`) });
 }
@@ -109,7 +101,6 @@ function AudioExplanation({ map, text }: { map: MapUnit; text: string }) {
 
 const STEP_MS = 1300;
 
-/** Short film: the distance grows segment by segment with a running total; the voice is optional. */
 function VideoExplanation({ map, segments }: { map: MapUnit; segments: number }) {
   const { t, num, locale } = useI18n();
   const speech = useSpeech(locale);

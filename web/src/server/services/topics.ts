@@ -94,11 +94,6 @@ function insertTopic(row: Omit<TopicRow, "createdAt" | "id" | "status" | "level"
   return id;
 }
 
-/**
- * Material analysis (Auftrag 08): proposes topics with goal, sources and warnings.
- * A deterministic pass groups selected pages by heading and detects map scales.
- * If the local model is online it may add proposals; their IDs and quotes are verified.
- */
 export async function proposeTopics(areaId: string, opts: { documentIds?: string[]; locale: Locale }) {
   getArea(areaId);
   const db = getDb();
@@ -107,7 +102,6 @@ export async function proposeTopics(areaId: string, opts: { documentIds?: string
   const created: string[] = [];
   const warnings: string[] = [];
 
-  // group chunks by document + page heading
   const groups = new Map<string, { heading: string; hits: Hit[] }>();
   for (const h of all) {
     const p = db.select().from(pages).where(and(eq(pages.documentId, h.documentId), eq(pages.pageNo, h.pageNo))).get();
@@ -203,7 +197,6 @@ function chunkIdsForPages(areaId: string, refs: Array<{ documentId: string; page
   return [...new Set(ids)];
 }
 
-/** Manual topic name if the automatic outline fails (Auftrag 06). */
 export function createManualTopic(areaId: string, input: { title: string; goal: string; pages: Array<{ documentId: string; pageNo: number }> }) {
   getArea(areaId);
   const ids = chunkIdsForPages(areaId, input.pages);
@@ -241,10 +234,6 @@ export function deleteTopic(id: string) {
   return { deleted: true };
 }
 
-/**
- * Quiz drafts from the local model. They stay drafts (status "draft") and are
- * excluded from sessions until the learner approves them.
- */
 export async function draftItems(topicId: string, locale: Locale) {
   const t = getTopic(topicId);
   const provider = getProvider();
@@ -298,10 +287,6 @@ export async function draftItems(topicId: string, locale: Locale) {
   return { created, rejected };
 }
 
-/**
- * Fill-in tasks without a language model: complete sentences from the topic's source
- * passages with one missing term. They are drafts like the model's and need approval.
- */
 export function draftClozeItems(topicId: string) {
   const t = getTopic(topicId);
   const src = topicSourcesDetail(topicId);
@@ -316,7 +301,6 @@ export function draftClozeItems(topicId: string) {
   let created = 0;
   db.transaction((tx) => {
     for (const d of drafts) {
-      // same check as for model output: the sentence must stand in the source
       const v = verifyEvidence([{ chunkId: d.chunkId, quote: d.quote }], hits);
       if (!v.ok) continue;
       tx.insert(items)

@@ -8,7 +8,6 @@ type Ctx = {
   locale: Locale;
   setLocale: (l: Locale) => void;
   t: (key: MessageKey, params?: Params) => string;
-  /** for dynamic keys coming from the server (error codes, reason codes) */
   tk: (key: string, params?: Params) => string;
   list: (key: MessageKey) => readonly string[];
   num: (n: number, opts?: Intl.NumberFormatOptions) => string;
@@ -18,13 +17,8 @@ type Ctx = {
 
 const I18nContext = createContext<Ctx | null>(null);
 
-/**
- * Central translation system. Switching the language only re-renders texts:
- * component state (inputs, source selection, progress) stays untouched.
- */
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
-  // the youngest age band gets simpler wording where a junior text exists
   const variant = useAudience().ageGroup === "junior" ? "junior" : "standard";
 
   useEffect(() => {
@@ -40,7 +34,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const setLocale = useCallback((l: Locale) => {
     setLocaleState(l);
     window.localStorage.setItem(LOCALE_STORAGE_KEY, l);
-    // persist on the profile as well (fire and forget)
     fetch("/api/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: l }) }).catch(() => {});
   }, []);
 
@@ -55,7 +48,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         const v = lookup(MESSAGES[locale], key);
         return Array.isArray(v) ? (v as string[]) : [];
       },
-      // DE/FR: thousands separator as a narrow no-break space ("25 000"), as on maps; US English keeps "25,000"
       num: (n, opts) => new Intl.NumberFormat(intl, { maximumFractionDigits: 3, ...opts }).format(n).replace(/[’'\u00a0]/g, "\u202f"),
       date: (d, opts) => new Intl.DateTimeFormat(intl, opts ?? { dateStyle: "medium" }).format(new Date(d)),
       relDays: (d) => {

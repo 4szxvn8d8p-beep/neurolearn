@@ -1,10 +1,3 @@
-/**
- * Browser model host (client only). One tab per browser loads the WebLLM engine in a
- * Web Worker and executes the jobs the server hands out over /api/ai/bridge. The
- * server builds every prompt and validates every reply; this module only runs the
- * model. The weights are downloaded once (after the learner agreed) and then come
- * from the browser cache.
- */
 import type { MLCEngineInterface } from "@mlc-ai/web-llm";
 import { BROWSER_MODEL, BROWSER_MODEL_SIZE_GB, pickBrowserModel, type BrowserModelId } from "./model";
 
@@ -14,15 +7,10 @@ export type HostPhase = "off" | "checking" | "unsupported" | "needs_download" | 
 
 export type HostState = {
   phase: HostPhase;
-  /** 0–1 while loading */
   progress: number;
-  /** what happens while loading */
   stage: LoadStage | null;
-  /** model variant that fits this device */
   model: BrowserModelId;
-  /** technical message of the last failure, shown to help with support */
   error: string | null;
-  /** likely cause of the last failure, for a helpful message */
   errorKind: ErrorKind | null;
 };
 
@@ -56,7 +44,6 @@ let worker: Worker | null = null;
 let wakeUp: (() => void) | null = null;
 let pollAbort: AbortController | null = null;
 
-/** Ends a pause between polls early (state change). */
 function kick() {
   wakeUp?.();
 }
@@ -95,7 +82,6 @@ async function post(url: string, body: unknown, signal?: AbortSignal) {
   return res.json();
 }
 
-/** JSON schema for the grammar engine: drop meta keys it does not need. */
 function cleanSchema(schema: Record<string, unknown>) {
   const { $schema: _ignored, ...rest } = schema;
   void _ignored;
@@ -120,7 +106,6 @@ async function runJob(job: Job) {
     const message = describe(e);
     const lost = isEngineLost(message);
     await post("/api/ai/bridge/result", { id: job.id, error: lost ? "offline" : "invalid_output" }).catch(() => {});
-    // the GPU took the model away (sleep, driver reset, too little memory): say so instead of failing every question
     if (lost) {
       dropEngine();
       set({ phase: "error", progress: 0, stage: null, error: message, errorKind: "gpu" });
@@ -143,7 +128,6 @@ async function loop() {
 
 type Adapter = { features: { has(name: string): boolean } };
 
-/** null = no usable WebGPU; otherwise whether the GPU supports 16-bit shaders. */
 async function webgpuSupport(): Promise<{ f16: boolean } | null> {
   const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<Adapter | null> } }).gpu;
   if (!gpu) return null;
@@ -160,7 +144,6 @@ function describe(e: unknown): string {
   return msg.slice(0, 400);
 }
 
-/** Rough cause of a load failure, from the error text of WebLLM / the browser. */
 export function classifyLoadError(message: string): ErrorKind {
   if (/quota|storage|disk|space/i.test(message)) return "storage";
   if (/fetch|network|load failed|connection|cors|404|503/i.test(message)) return "network";
@@ -168,12 +151,10 @@ export function classifyLoadError(message: string): ErrorKind {
   return "other";
 }
 
-/** The engine cannot answer any more, as opposed to one unusable reply. */
 export function isEngineLost(message: string): boolean {
   return /device (was |is )?(lost|destroyed)|gpudevice|devicelost|out of memory|context lost|already been disposed|not loaded|notloaded/i.test(message);
 }
 
-/** Loading step from WebLLM's progress text; unknown texts keep the last step. */
 export function loadStage(text: string): LoadStage | null {
   if (/shader|gpu/i.test(text)) return "gpu";
   if (/from cache/i.test(text)) return "cache";
@@ -187,7 +168,6 @@ function dropEngine() {
   engine = null;
 }
 
-/** Free browser storage in bytes, or null when the browser does not tell. */
 async function freeStorage(): Promise<number | null> {
   try {
     const e = await navigator.storage?.estimate();
@@ -198,7 +178,6 @@ async function freeStorage(): Promise<number | null> {
   }
 }
 
-/** The large WebLLM library is only loaded when there is a model store at all. */
 async function isDownloaded(model: BrowserModelId): Promise<boolean> {
   try {
     if (!(await caches.has("webllm/model"))) return false;
@@ -209,7 +188,6 @@ async function isDownloaded(model: BrowserModelId): Promise<boolean> {
   }
 }
 
-/** Starts hosting in this tab (if no other tab does). Safe to call repeatedly. */
 export function startHost() {
   if (running || typeof window === "undefined") return;
   running = true;
@@ -239,12 +217,10 @@ export function startHost() {
   } else void begin();
 }
 
-/** Downloads (first time) or loads the model from the cache. */
 export async function loadModel() {
   if (engine || state.phase === "loading" || state.phase === "unsupported" || state.phase === "standby") return;
   set({ phase: "loading", progress: 0, stage: null, error: null, errorKind: null });
   try {
-    // ask the browser to keep the model (less risk of eviction); ignored where unsupported
     await navigator.storage?.persist?.().catch(() => false);
     const free = await freeStorage();
     const need = BROWSER_MODEL_SIZE_GB[state.model] * 1.1e9;
@@ -268,7 +244,6 @@ export async function loadModel() {
   }
 }
 
-/** Stops hosting (switched to Ollama or app closed) and frees the GPU memory. */
 export async function stopHost() {
   running = false;
   pollAbort?.abort();
@@ -283,7 +258,6 @@ export async function stopHost() {
   set({ phase: "off", progress: 0 });
 }
 
-/** Removes the downloaded model from the browser cache. */
 export async function deleteModel() {
   await stopHost();
   const { deleteModelAllInfoInCache } = await import("@mlc-ai/web-llm");

@@ -40,13 +40,11 @@ function useReducedMotion() {
 
 const ROUTE = [[105, 262], [255, 186], [415, 262], [540, 176]] as const;
 const BRANCH = [350, 66] as const;
-/** seconds a move takes; it ends when the voice names the stop */
 const MOVE = 0.9;
 
 type Point = readonly [number, number];
 const between = (a: Point, b: Point, k: number): Point => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 
-/** The film: every stop appears when the voice names it, a traveller moves along the route. */
 function Film({ id, time, cues }: { id: NetworkId; time: number; cues: readonly number[] }) {
   const { t, tk } = useI18n();
   const reduced = useReducedMotion();
@@ -99,7 +97,6 @@ function Traveller({ at, Icon, color }: { at: Point; Icon: LucideIcon; color: st
   );
 }
 
-/** Audio or video version of a world. Same sentences as the text version, spoken by the same recording. */
 export function NarratedMaterial({ id, video, paused }: { id: NetworkId; video: boolean; paused: boolean }) {
   const { t, tk, locale } = useI18n();
   const p = useNarration(withBase(`/audio/test/${id}-${locale}.mp3`), paused);
@@ -127,7 +124,6 @@ export function NarratedMaterial({ id, video, paused }: { id: NetworkId; video: 
           <div className="relative">
             <Film id={id} time={p.time} cues={cues} />
             {!p.playing && (p.time === 0 || p.ended) ? (
-              // before the start and after the end the picture is covered: otherwise the last frame would simply be the sketch
               <button type="button" onClick={p.restart} className="absolute inset-0 grid place-items-center bg-ink text-white" data-testid="film-cover">
                 <span className="flex flex-col items-center gap-3 font-bold">
                   <span className="grid size-16 place-items-center rounded-full bg-sun text-ink">{p.ended ? <RotateCcw className="size-7" aria-hidden /> : <Play className="size-7" aria-hidden />}</span>
@@ -146,7 +142,6 @@ export function NarratedMaterial({ id, video, paused }: { id: NetworkId; video: 
             </div>
           </div>
         )}
-        {/* below the picture, so the captions never cover a stop */}
         {video && captions ? <p className="min-h-16 bg-ink px-4 py-2.5 text-center text-[0.9375rem] font-semibold text-white">{p.time > 0 && !p.ended ? caption : null}</p> : null}
         <div className="flex flex-wrap items-center gap-3 border-t-2 border-line bg-surface px-4 py-3">
           <Button onClick={p.ended ? p.restart : p.toggle} data-testid="play">

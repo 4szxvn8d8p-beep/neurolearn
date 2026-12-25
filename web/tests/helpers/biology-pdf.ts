@@ -1,6 +1,5 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
 
-/** A small school PDF with normal sentences and no map scale (own notes of a learner). */
 export async function biologyPdf(): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);

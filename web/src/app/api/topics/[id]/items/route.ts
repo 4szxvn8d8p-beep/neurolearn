@@ -12,7 +12,6 @@ export const POST = route<P>(async (req, { id }) => {
   return Response.json({ ...result, items: listItems(id) });
 });
 
-/** Approves all open drafts of the topic at once. */
 export const PATCH = route<P>(async (req, { id }) => {
   await readJson(req, ItemsApprove);
   return Response.json({ approved: approveDrafts(id), items: listItems(id) });

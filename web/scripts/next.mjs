@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/**
- * Cross-platform launcher for Next.js: disables telemetry, binds to 127.0.0.1
- * and optionally selects the separate demo data set.
- *   node scripts/next.mjs dev|start|build [--demo] [--port 3000]
- */
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";

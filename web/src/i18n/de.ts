@@ -1,7 +1,3 @@
-/**
- * German (Swiss spelling: no ß). This file defines the message shape;
- * en.ts and fr.ts must provide every key (checked by the type system).
- */
 export const de = {
   app: {
     name: "NeuroLearn",

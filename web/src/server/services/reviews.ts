@@ -4,7 +4,6 @@ import { areas, reviews, sessions, topics } from "../db/schema";
 import { AppError, notFound } from "../errors";
 import { now } from "../clock";
 
-/** GET /reviews: all active review dates with their topic and area. Times are UTC. */
 export function listReviews(opts: { areaId?: string } = {}) {
   const db = getDb();
   const t = now();
@@ -43,10 +42,6 @@ export function listReviews(opts: { areaId?: string } = {}) {
     .sort((a, b) => a.effectiveDueAt.localeCompare(b.effectiveDueAt));
 }
 
-/**
- * PATCH /reviews/{id}: manual change of the date. It is kept until the next
- * completed round of that topic recalculates the schedule.
- */
 export function moveReview(id: string, dueAtIso: string) {
   const db = getDb();
   const r = db.select().from(reviews).where(eq(reviews.id, id)).get();

@@ -1,6 +1,5 @@
 import { reportSaveState } from "./browser-storage";
 
-/** Browser-side JSON client for the local API. Errors carry code, messageKey and field errors. */
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -37,7 +36,6 @@ export async function api<T>(url: string, init: { method?: string; json?: unknow
   return data as T;
 }
 
-/** Upload with progress (XMLHttpRequest supports upload progress events). */
 export function uploadWithProgress<T>(url: string, form: FormData, onProgress: (p: number) => void): Promise<{ status: number; data: T }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -51,7 +49,6 @@ export function uploadWithProgress<T>(url: string, form: FormData, onProgress: (
       try {
         data = JSON.parse(xhr.responseText);
       } catch {
-        /* ignore */
       }
       if (xhr.status >= 200 && xhr.status < 300) resolve({ status: xhr.status, data: data as T });
       else {

@@ -3,7 +3,6 @@ import { expect, type Page } from "@playwright/test";
 
 export const FIXTURE = path.resolve(__dirname, "../../../fixtures/Massstab.pdf");
 
-/** Skips onboarding (if shown) and creates an area with the fixture PDF and a confirmed scale topic. */
 export async function setupArea(page: Page, title: string) {
   await page.goto("/areas");
   await page.getByTestId("create-area").first().click();

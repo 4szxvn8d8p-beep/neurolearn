@@ -5,7 +5,6 @@ import { closeDb, getDb } from "@/server/db/client";
 import { setTestClock } from "@/server/clock";
 import { setFakeResponder, setFakeState } from "@/server/ai/fake";
 
-/** Each test gets its own temporary data directory (Auftrag 03). */
 export function useTempData() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "neurolearn-test-"));
   process.env.NEUROLEARN_DATA_DIR = dir;

@@ -7,11 +7,6 @@ import { listReviews } from "./reviews";
 import { openSession, sessionHistory } from "./sessions";
 import { getProfileView } from "./profile";
 
-/**
- * Next step from the newest result of every topic: stay with the last topic while it
- * has open mistakes; once it went well, return to the topic whose mistakes have waited
- * longest. Rows are sorted newest first.
- */
 export function recommend<T extends { topicId: string; action: string }>(rows: T[]): T | null {
   const seen = new Set<string>();
   const newest = rows.filter((r) => !seen.has(r.topicId) && seen.add(r.topicId));
@@ -20,10 +15,6 @@ export function recommend<T extends { topicId: string; action: string }>(rows: T
   return newest.findLast((r) => r.action !== "transfer") ?? newest[0];
 }
 
-/**
- * "Heute": combines real data only. A new learner sees empty states, never
- * invented results. Exactly one primary action is derived here.
- */
 export function dashboard() {
   const db = getDb();
   const t = now();
@@ -99,11 +90,9 @@ export function dashboard() {
     .limit(5)
     .all();
 
-
   return {
     now: new Date(t).toISOString(),
     onboarding: profileView.profile.onboarding,
-    /** null = not chosen yet: the first screen asks for it, also for existing profiles */
     ageGroup: profileView.profile.ageGroup,
     hasProfileRun: profileView.runCount > 0,
     activeRunId: profileView.activeRunId,

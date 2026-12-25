@@ -6,10 +6,6 @@ import { cn } from "@/lib/utils";
 
 const FACES = [Frown, Annoyed, Meh, Smile, Laugh];
 
-/**
- * Optional confidence 1–5; clicking the selected value again clears it.
- * `faces` shows faces instead of digits (youngest age band); the stored value stays 1–5.
- */
 export function ConfidenceScale({ value, onChange, label, disabled, compact, faces }: { value: number | null; onChange: (v: number | null) => void; label: string; disabled?: boolean; compact?: boolean; faces?: boolean }) {
   const { list } = useI18n();
   const labels = list("learn.confidenceLabels");

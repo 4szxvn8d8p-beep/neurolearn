@@ -22,12 +22,6 @@ export function normalizeWs(s: string): string {
 
 export type VerifyResult = { ok: true; evidence: VerifiedEvidence[] } | { ok: false; reason: "unknown_chunk" | "quote_mismatch" | "empty" };
 
-/**
- * Every returned ID must be one of the hits of THIS request, and every quote must
- * occur in that chunk after uniform whitespace normalisation. A single invented
- * ID or quote blocks the whole output (spec page 9, Auftrag 08).
- * Page and file name are resolved from the database rows, never from the model.
- */
 export function verifyEvidence(proposed: ProposedEvidence[], hits: Hit[]): VerifyResult {
   if (!proposed.length) return { ok: false, reason: "empty" };
   const byId = new Map(hits.map((h) => [h.chunkId, h]));
@@ -42,7 +36,6 @@ export function verifyEvidence(proposed: ProposedEvidence[], hits: Hit[]): Verif
   return { ok: true, evidence: out };
 }
 
-/** Best sentence in a chunk for a list of query terms (used for literal excerpts). */
 export function bestSentence(body: string, terms: string[]): string {
   const sentences = body
     .split(/\n+/)

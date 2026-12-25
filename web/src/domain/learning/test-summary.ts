@@ -5,7 +5,6 @@ export type SummaryTrial = {
   phase: "learn" | "recall";
   correct: boolean;
   elapsedMs: number;
-  /** 1–5, optional */
   confidence: number | null;
 };
 
@@ -13,17 +12,13 @@ export type FormatSummary = {
   format: Format;
   direct: { correct: number; total: number };
   recall: { correct: number; total: number };
-  /** median answer time of the direct questions in seconds (rounded to 0.1), null without answers */
   medianSeconds: number | null;
 };
 
 export type Calibration = {
-  /** answers with a confidence value */
   rated: number;
-  /** confidence 4–5 */
   sureRight: number;
   sureWrong: number;
-  /** confidence 1–2 */
   unsureRight: number;
   unsureWrong: number;
 };
@@ -31,11 +26,6 @@ export type Calibration = {
 export type TestSummary = {
   formats: FormatSummary[];
   calibration: Calibration;
-  /**
-   * How clear the difference between the formats is:
-   * "clear" = the best format leads by at least 2 direct hits,
-   * "narrow" = it leads by 1, "none" = tie at the top.
-   */
   spread: "clear" | "narrow" | "none";
 };
 
@@ -47,10 +37,6 @@ function median(xs: number[]): number | null {
   return Math.round(m / 100) / 10;
 }
 
-/**
- * Result page of the profile test. Pure description of what was measured;
- * the start format itself comes from suggestStartFormat.
- */
 export function summarizeTest(trials: SummaryTrial[], compared: readonly Format[] = BASE_FORMATS): TestSummary {
   const formats = compared.map((format) => {
     const learn = trials.filter((t) => t.format === format && t.phase === "learn");

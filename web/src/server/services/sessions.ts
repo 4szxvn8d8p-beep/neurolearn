@@ -43,7 +43,6 @@ function topicFacts(topicId: string): { facts: ScaleFacts; chunkId: number; quot
   if (!t.scaleDenominator) return null;
   for (const s of topicSourcesDetail(topicId)) {
     const f = parseScaleFacts(s.body).facts;
-    // the template is only used if the confirmed source still states the same scale
     if (f && f.denominator === t.scaleDenominator) {
       return { facts: f, chunkId: s.chunkId, quote: scaleSentence(s.body, f), documentId: s.documentId, documentName: s.documentName, pageNo: s.pageNo };
     }
@@ -70,7 +69,6 @@ function buildScaleQuestions(topicId: string, variant: Variant, seed: number): {
   return { built, facts: src.facts };
 }
 
-/** Last own answer per question card of a topic. */
 function itemHistory(topicId: string): Map<string, ItemHistory> {
   const rows = getDb()
     .select({ pub: questions.public, correct: attempts.correct, assisted: attempts.assisted, at: attempts.createdAt })
@@ -109,10 +107,6 @@ function buildItemQuestions(topicId: string, variant: Variant): Built[] {
   });
 }
 
-/**
- * Starts a session (POST /topics/{id}/sessions). Questions are stored with a server-side
- * key; the response contains no solution. A review requires the origin unit.
- */
 export function createSession(topicId: string, opts: { format?: Format; kind: "now" | "review"; variant?: Variant; previousId?: string }) {
   const topic = getTopic(topicId);
   if (topic.status !== "confirmed") throw new AppError("topic_not_confirmed", 409);
@@ -133,9 +127,7 @@ export function createSession(topicId: string, opts: { format?: Format; kind: "n
     const prev = db.select().from(sessions).where(eq(sessions.id, opts.previousId)).get();
     if (!prev || prev.topicId !== topicId) throw new AppError("previous_mismatch", 409);
   }
-  // question cards look the same in every format: a choice would only distort the format comparison
   format = topic.scaleDenominator ? (format ?? latestStartFormat() ?? "text") : "text";
-  // 0 for the first unit of a topic (base set "4 cm" as in the mockup), new numbers afterwards
   const seed = db.select({ n: sql<number>`count(*)` }).from(sessions).where(eq(sessions.topicId, topicId)).get()?.n ?? 0;
   const built = topic.scaleDenominator ? buildScaleQuestions(topicId, variant, seed).built : buildItemQuestions(topicId, variant);
   const id = newId();
@@ -158,7 +150,6 @@ export function getSessionRow(id: string): SessionRow {
   return s;
 }
 
-/** Session payload for the browser. Unanswered questions never include the key. */
 export function getSessionView(id: string) {
   const s = getSessionRow(id);
   const db = getDb();
@@ -180,7 +171,6 @@ export function getSessionView(id: string) {
       formatSwitched: s.formatSwitched,
       startedAt: s.startedAt,
       finishedAt: s.finishedAt,
-      /** question cards instead of a calculation template: no format choice */
       cards: !topic.scaleDenominator,
       helpAllowed: s.variant !== "retry_unaided",
       previousId: s.previousId,
@@ -244,10 +234,6 @@ function shapeMatches(q: QuestionRow, answer: Record<string, unknown>): boolean 
   return "pairs" in answer;
 }
 
-/**
- * Records help before an answer (POST /questions/{id}/help). Opening the solution or
- * the evidence in advance marks the attempt as assisted; learning can continue.
- */
 export function requestHelp(questionId: string, kind: "hint" | "solution" | "evidence") {
   const db = getDb();
   const q = db.select().from(questions).where(eq(questions.id, questionId)).get();
@@ -272,12 +258,6 @@ export type AttemptInput = {
   elapsedMs: number;
 };
 
-/**
- * POST /attempts: grades exactly one question. Only the first submission counts.
- * Same requestId + same content returns the stored result; anything else is 409.
- * The last attempt writes attempt, session completion, decision and review in one
- * transaction (spec page 7).
- */
 export function submitAttempt(input: AttemptInput) {
   const db = getDb();
   const q = db.select().from(questions).where(eq(questions.id, input.questionId)).get();
@@ -327,7 +307,6 @@ function finishRound(tx: ReturnType<typeof getDb>, s: SessionRow, questionIds: s
   const d = decide(round);
   let reason: string = reasonFor(round);
   if (d.action === "switch_format" && !getTopic(s.topicId).scaleDenominator) {
-    // question cards have only one format: repeat the open tasks instead
     d.action = "simplify";
     reason = "below_80_cards";
   }
@@ -356,7 +335,6 @@ function attemptResponse(questionId: string) {
 
 function roundView(s: SessionRow, d: typeof decisions.$inferSelect) {
   const db = getDb();
-  // details for the explanation ("Warum diese Aufgabe?")
   const qs = db.select().from(questions).where(eq(questions.sessionId, s.id)).orderBy(asc(questions.position)).all();
   const ats = db.select().from(attempts).where(inArray(attempts.questionId, qs.map((q) => q.id))).all();
   const confidentWrong = qs
@@ -383,7 +361,6 @@ function roundView(s: SessionRow, d: typeof decisions.$inferSelect) {
   };
 }
 
-/** The learner may switch the format at any time; a switch after answering marks the round as mixed. */
 export function switchFormat(sessionId: string, format: Format) {
   const s = getSessionRow(sessionId);
   if (s.finishedAt) throw new AppError("session_finished", 409);
@@ -398,7 +375,6 @@ export function switchFormat(sessionId: string, format: Format) {
   return getSessionView(s.id);
 }
 
-/** Most recent unfinished session (for "Weiterlernen"). */
 export function openSession() {
   const db = getDb();
   return (

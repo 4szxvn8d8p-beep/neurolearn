@@ -4,10 +4,6 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 
-/**
- * Accessible modal based on <dialog>: focus is trapped by the browser,
- * Escape closes it and focus returns to the element that opened it.
- */
 export function Dialog({ open, onClose, title, children, footer, size = "md" }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; size?: "md" | "lg" }) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
@@ -25,8 +21,6 @@ export function Dialog({ open, onClose, title, children, footer, size = "md" }: 
     }
   }, [open]);
 
-  // a modal dialog makes the whole page inert; close it when this view is hidden
-  // (Next keeps visited routes alive in a hidden <Activity>) or unmounted
   useEffect(() => {
     const d = ref.current;
     return () => {

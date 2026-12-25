@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Publishes the browser version to GitHub Pages:
- *   1. builds it (scripts/build-pages.mjs → .next-static)
- *   2. commits the files as a single commit to the branch "gh-pages"
- *      (deploy-only branch, replaced on every deploy; source code stays on its own branches)
- *   3. pushes it to the "origin" remote
- * In the repo settings, Pages must serve "gh-pages" / root (done once).
- *   npm run deploy:pages [-- --skip-build]
- */
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

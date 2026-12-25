@@ -7,7 +7,6 @@ import { useI18n } from "@/i18n/provider";
 import { Card } from "@/components/ui/card";
 import type { ProgressData } from "@/types/api";
 
-/** Categorical slots in fixed order (validated: lightness, chroma, CVD, contrast on white). */
 export const FORMAT_COLOR: Record<string, string> = { text: "#2452ac", diagram: "#00806a", audio: "#6a4fc0", video: "#b0325f", practice: "#c26a1b" };
 const AXIS = { fontSize: 13, fill: "#5a6b7b" };
 const GRID = "#e9edf2";

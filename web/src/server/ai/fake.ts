@@ -1,9 +1,5 @@
 import { AIError, type AIProvider, type ChatMessage, type ModelStatus } from "./types";
 
-/**
- * Clearly labelled test double ("Testmodell"). Only used when NEUROLEARN_MODE=test.
- * Tests script its answers; it never calls any network.
- */
 export type FakeResponder = (messages: ChatMessage[]) => string | Promise<string>;
 
 let responder: FakeResponder | null = null;

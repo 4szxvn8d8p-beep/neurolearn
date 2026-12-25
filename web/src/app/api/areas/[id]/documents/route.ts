@@ -11,7 +11,6 @@ export const GET = route<P>(async (_req, { id }) => {
   return Response.json({ documents: listDocuments(id) });
 });
 
-/** multipart/form-data with field "file". 202 with the import result and state. */
 export const POST = route<P>(async (req, { id }) => {
   const len = Number(req.headers.get("content-length") ?? 0);
   if (len > config().maxUploadBytes + 64 * 1024) {

@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 
 type Option<T extends string> = { value: T; label: ReactNode; icon?: ReactNode; disabled?: boolean };
 
-/** Radio group styled as a segmented control. Arrow keys move the selection. */
 export function Segmented<T extends string>({ value, onChange, options, label, className, size = "md" }: { value: T | null; onChange: (v: T) => void; options: Option<T>[]; label: string; className?: string; size?: "sm" | "md" }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const idx = options.findIndex((o) => o.value === value);

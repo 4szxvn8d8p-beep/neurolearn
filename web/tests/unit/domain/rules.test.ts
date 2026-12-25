@@ -69,7 +69,6 @@ describe("profile networks", () => {
       expect(isCurrentAssignment(r.networkFor)).toBe(true);
     }
     for (let pos = 0; pos < 5; pos++) expect(new Set(runs.map((r) => r.order[pos])).size).toBe(5);
-    // without sound the test is the same as before audio and video
     expect(assignmentForRun(1).order).toEqual(["diagram", "practice", "text"]);
   });
   it("always offers four options including the answer, stable per seed", () => {
@@ -157,7 +156,6 @@ describe("scale template", () => {
       expect(first.options.find((o) => o.id === first.answer.optionId)?.value).toBe(1000);
       expect(first.options.map((o) => o.value)).toContain(100);
     }
-    // reverse calculation: 500 m → 2 cm
     const back = scaleSet(f, "base", 0)[1];
     expect(back.kind === "number" && back.answer.value).toBe(2);
   });

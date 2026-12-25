@@ -6,7 +6,6 @@ import { importPdf, setSelectedPages } from "@/server/services/documents";
 import { proposeTopics, updateTopic } from "@/server/services/topics";
 import { fixtureBytes } from "./env";
 
-/** Area with Massstab.pdf; `pages` limits the selection. */
 export async function areaWithFixture(pages: number[] = [1, 2], title = "Geografieprüfung") {
   const area = createArea({ title, kind: "exam", description: null, examAt: null });
   const { document } = await importPdf(area.id, { name: "Massstab.pdf", bytes: fixtureBytes() });
@@ -26,7 +25,6 @@ export function keyOf(questionId: string) {
   return getDb().select().from(questions).where(eq(questions.id, questionId)).get()!;
 }
 
-/** A wrong answer of the same shape. */
 export function wrongAnswer(questionId: string): Record<string, unknown> {
   const q = keyOf(questionId);
   const key = q.answer as Record<string, unknown>;

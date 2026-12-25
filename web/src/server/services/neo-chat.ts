@@ -11,23 +11,14 @@ import { gameState } from "./gamification";
 import { getProfileRow, latestStartFormat } from "./profile";
 import { isAgeGroup, type AgeGroup } from "@/domain/learning/age";
 
-/**
- * Neo's chat (mascot, bottom right). Neo may chat, explain the app and give general
- * study tips freely. Statements about course content come only from the learner's
- * selected pages, with verified quotes (spec rule); without support Neo says so.
- * On a task page Neo never searches the material, so it cannot give away solutions.
- */
 export type NeoMessage = { role: "user" | "neo"; content: string };
 
 export type NeoReply = {
-  /** what kind of answer this is; drives the label in the chat */
   kind: "smalltalk" | "app" | "status" | "tip" | "course" | "missing" | "offline";
   text?: string;
-  /** Neo's short reasoning before answering (model only) */
   thinking?: string;
   evidence: VerifiedEvidence[];
   intent?: NeoIntent;
-  /** a link to the place Neo talks about */
   link?: NeoLink;
   source: "model" | "rules" | "search" | "data";
   model: ModelStatus;
@@ -42,7 +33,6 @@ const Output = z.object({
   evidence: z.array(z.object({ chunkId: z.number().int(), quote: z.string().max(600) })).max(3),
 });
 
-/** Page names as the learner sees them in the chosen language. */
 const nav = (locale: Locale, key: "today" | "areas" | "profile" | "settings") => `“${translate(locale, `nav.${key}`)}”`;
 
 const appFacts = (locale: Locale) =>
@@ -83,7 +73,6 @@ function learnerContext(page: NeoPage, locale: keyof typeof LANG, tz: number) {
   ].join("\n");
 }
 
-/** How Neo should talk to the chosen age band (no band = the standard tone). */
 const AGE_TONE: Record<AgeGroup, string> = {
   junior: "The learner is in elementary school (US grades 3–5): use very short sentences and everyday words a child that age knows, explain any harder word.",
   middle: "The learner is in middle school (US grades 6–8).",
@@ -120,7 +109,6 @@ function transcript(messages: NeoMessage[]) {
     .join("\n");
 }
 
-/** Passages for course questions: the current area, otherwise the best hits across all areas. */
 function passagesFor(question: string, page: NeoPage, path: string): Hit[] {
   if (page === "learn" || page === "test") return [];
   if (!queryTerms(question).length) return [];
@@ -139,7 +127,6 @@ function passagesFor(question: string, page: NeoPage, path: string): Hit[] {
     .map((h) => ({ ...h, body: h.body.slice(0, 900) }));
 }
 
-/** Answer without a model: small talk by rules, course questions with found excerpts. */
 function ruleReply(question: string, hits: Hit[], model: ModelStatus, page: NeoPage): NeoReply {
   const intent = detectIntent(question);
   if (intent !== "other") return { kind: "smalltalk", intent, evidence: [], source: "rules", model };
@@ -165,7 +152,6 @@ export async function chatWithNeo(input: { messages: NeoMessage[]; path: string;
   const provider = getProvider();
   const model = await provider.status();
 
-  // questions about the own plan and progress: always from real data, never guessed by the model
   const intent = detectIntent(question);
   if (isStatusIntent(intent)) {
     const a = statusAnswer(intent, input.locale, tz);
@@ -199,7 +185,6 @@ export async function chatWithNeo(input: { messages: NeoMessage[]; path: string;
       Output,
     );
     if (out.kind !== "course") return { kind: out.kind, text: out.answer, thinking: out.thinking, evidence: [], source: "model", model };
-    // course content must be backed by the learner's pages
     if (!out.evidence.length || !hits.length) return { kind: "missing", thinking: out.thinking, evidence: [], source: "model", model };
     const verified = verifyEvidence(out.evidence, hits);
     if (!verified.ok) return { kind: "missing", thinking: out.thinking, evidence: [], source: "model", model };

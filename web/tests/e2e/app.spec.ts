@@ -6,7 +6,6 @@ test.describe.configure({ mode: "serial" });
 test("first start shows onboarding; 'later' leads to Today with one primary action", async ({ page }) => {
   await page.goto("/");
   await page.waitForURL("**/welcome");
-  // the age band comes first; it is required to go on
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("In welche Schule gehst du?");
   await page.getByTestId("age-next").click();
   await expect(page.getByText("Wähle zuerst deine Schulstufe.")).toBeVisible();
@@ -74,7 +73,6 @@ test("T05/T06: confident error leads to contrast; review can be rescheduled", as
   await page.getByTestId("topic-card").filter({ hasText: "25 000" }).getByTestId("start-topic").click();
   await page.waitForURL(/\/learn\//);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wie weit sind 4 cm in der Natur?");
-  // no solution key in the session payload before answering
   const sessionId = page.url().split("/learn/")[1];
   const view = await (await page.request.get(`/api/sessions/${sessionId}`)).json();
   expect(JSON.stringify(view.questions[0])).not.toContain('"expected"');
@@ -109,7 +107,6 @@ test("T05/T06: confident error leads to contrast; review can be rescheduled", as
   await expect(page.getByTestId("next-review")).toContainText("09:30");
 
   await page.goto("/");
-  // other test areas still have unstarted topics (higher priority); the recommendation shows the adaptive step
   await expect(page.getByText("Rechenwege vergleichen und ähnliche Aufgabe lösen").first()).toBeVisible();
 });
 
@@ -167,7 +164,6 @@ test("Neo helps on every page; game progress is shown and grows after a unit", a
   await expect(page.getByRole("region", { name: "Dein Fortschritt" })).toContainText("Diese Woche");
   await expect(page.getByRole("region", { name: "Dein Fortschritt" })).toContainText("Pausen sind erlaubt");
 
-  // Neo opens only on request as a chat: a tip for this page first, then answers; Escape closes
   const neo = page.getByTestId("mascot-button");
   await expect(neo).toHaveAccessibleName("Mit Neo chatten");
   await neo.click();
@@ -175,11 +171,9 @@ test("Neo helps on every page; game progress is shown and grows after a unit", a
   await expect(bubble.getByTestId("neo-tip")).toContainText("nächster Schritt");
   await page.getByRole("button", { name: "Noch ein Tipp" }).click();
   await expect(bubble.getByTestId("neo-tip")).toContainText("Wochenziel");
-  // small talk works without a model (e2e runs with Ollama offline)
   await page.getByTestId("neo-input").fill("Hallo Neo");
   await page.getByTestId("neo-input").press("Enter");
   await expect(bubble.getByTestId("neo-reply").last()).toContainText("Ich bin Neo");
-  // questions about the own plan are answered from real data
   await page.getByTestId("neo-input").fill("Was steht heute an?");
   await page.getByTestId("neo-input").press("Enter");
   await expect(bubble.getByTestId("neo-reply").last()).toContainText("Wochenziel");
@@ -188,7 +182,6 @@ test("Neo helps on every page; game progress is shown and grows after a unit", a
   await expect(bubble).toBeHidden();
   await expect(neo).toBeFocused();
 
-  // a finished unit shows the points it earned (effort, not correctness)
   await setupArea(page, "Punkte");
   await page.getByTestId("topic-card").filter({ hasText: "25 000" }).getByTestId("start-topic").click();
   await page.waitForURL(/\/learn\//);
@@ -206,7 +199,6 @@ test("Neo helps on every page; game progress is shown and grows after a unit", a
     await page.getByTestId("next-question").click();
   }
   await expect(page.getByTestId("unit-xp")).toContainText("+45 Punkte");
-  // the first finished unit unlocks the "first step" badge
   await page.goto("/profile");
   await expect(page.locator('[data-badge="first_steps"]')).toHaveAttribute("data-earned", "true");
 });

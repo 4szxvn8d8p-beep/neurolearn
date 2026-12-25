@@ -3,11 +3,6 @@ import type { StatusIntent } from "@/domain/neo/intent";
 import { dashboard } from "./dashboard";
 import { gameState } from "./gamification";
 
-/**
- * Neo's answers about the learner's own state ("Was steht heute an?", points,
- * weekly goal …). Built from the same data as the "Heute" page, never by the
- * model, so the numbers are always right – with or without a loaded model.
- */
 export type NeoLink = { href: string; label: string };
 export type StatusAnswer = { text: string; link?: NeoLink };
 
@@ -101,7 +96,6 @@ export function statusAnswer(intent: StatusIntent, locale: Locale, tzOffsetMin =
   }
 }
 
-/** Short summary for the model's context, so it can refer to the plan in conversation. */
 export function todayBriefing(locale: Locale, tzOffsetMin = 0): string {
   return statusAnswer("today", locale, tzOffsetMin).text;
 }

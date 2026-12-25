@@ -12,9 +12,7 @@ export type Hit = {
 export type RetrieveInput = {
   areaId: string;
   question: string;
-  /** restrict to these documents (must belong to the area) */
   documentIds?: string[];
-  /** restrict to these chunks, e.g. the sources of the active topic */
   chunkIds?: number[];
   limit?: number;
 };
@@ -29,7 +27,6 @@ const STOP = new Set(
     .map((w) => w.normalize("NFD").replace(/\p{Diacritic}/gu, "")),
 );
 
-/** Checked demo glossary for cross-language queries (spec page 9). */
 const GLOSSARY: string[][] = [
   ["massstab", "scale", "echelle"],
   ["karte", "map", "carte"],
@@ -63,16 +60,11 @@ export function queryTerms(question: string): string[] {
   return [...terms].slice(0, 24);
 }
 
-/** FTS5 query from individually quoted terms; values are passed as SQL parameters. */
 export function ftsQuery(terms: string[]): string | null {
   const quoted = terms.filter((t) => t.length >= 3).map((t) => `"${t.replace(/"/g, '""')}"`);
   return quoted.length ? quoted.join(" OR ") : null;
 }
 
-/**
- * retrieveContext: searches only the active area, ready documents and confirmed
- * (selected) pages. Returns at most five hits ordered by bm25 (ascending).
- */
 export function retrieveContext(input: RetrieveInput): Hit[] {
   const match = ftsQuery(queryTerms(input.question));
   if (!match) return [];
@@ -107,7 +99,6 @@ export function retrieveContext(input: RetrieveInput): Hit[] {
   return rows;
 }
 
-/** Selected chunks of an area (used when a passage is needed without a query). */
 export function selectedChunks(areaId: string, opts: { documentIds?: string[]; chunkIds?: number[] } = {}): Hit[] {
   const db = getDb().$client;
   const params: unknown[] = [areaId];
@@ -131,7 +122,6 @@ export function selectedChunks(areaId: string, opts: { documentIds?: string[]; c
     .all(...params) as Hit[];
 }
 
-/** Which query terms appear in at least one hit (trigram-insensitive substring check). */
 export function uncoveredTerms(question: string, hits: Hit[]): string[] {
   const text = fold(hits.map((h) => h.body).join(" "));
   const raw = fold(question)
@@ -139,7 +129,6 @@ export function uncoveredTerms(question: string, hits: Hit[]): string[] {
     .filter((t) => t.length >= 4 && !STOP.has(t) && !/^\d+$/.test(t));
   return raw.filter((t) => {
     if (text.includes(t)) return false;
-    // allow glossary translations
     const group = GLOSSARY.find((g) => g.map(fold).some((x) => t === x || t.startsWith(x) || x.startsWith(t)));
     return !(group && group.map(fold).some((x) => text.includes(x)));
   });

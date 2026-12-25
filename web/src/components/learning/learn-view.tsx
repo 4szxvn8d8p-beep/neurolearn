@@ -36,7 +36,6 @@ import { quoted } from "@/i18n";
 import { textLang } from "@/lib/text-lang";
 import { BLANK } from "@/domain/practice/cloze";
 
-/** Neo reacts to an answer. Plain encouragement only: never extra hints. */
 function NeoFeedback({ correct, sure, position, cards }: { correct: boolean; sure: boolean; position: number; cards: boolean }) {
   const { t, list } = useI18n();
   const lines = list(correct ? "mascot.correct" : "mascot.wrong");
@@ -79,8 +78,6 @@ type Feedback = {
 };
 type HelpOut = { kind: "hint"; hintKey: string; hintParams?: Record<string, string> } | { kind: "evidence"; quote: string; source: Source } | { kind: "solution"; expected: Record<string, unknown>; steps: Step[]; correctLabel: string | null };
 
-
-/** Map length of a task in whole segments for the sketch (none for half inches or long distances). */
 function mapLength(q: PublicQ): number | undefined {
   const n = q.params?.cm ?? q.params?.in;
   return typeof n === "number" && Number.isInteger(n) && n <= 12 ? n : undefined;
@@ -184,8 +181,6 @@ function Session({ view, onView, reload }: { view: SessionView; onView: (v: Sess
     }
   };
 
-  // without a voice on the device, "audio" would really be the text version: use text, so the
-  // format comparison never counts something the learner did not hear
   const noVoice = useSpeech(locale).voice === false;
   const silentAudio = noVoice && !done && !view.session.cards && view.session.kind === "now" && view.session.format === "audio";
   const switched = useRef(false);
@@ -236,7 +231,6 @@ function Session({ view, onView, reload }: { view: SessionView; onView: (v: Sess
           ) : (
             <QuestionCard key={q.id} view={view} q={q} total={qs.length} onAnswered={() => void reload()} onNext={() => setIndex((i) => i + 1)} />
           )}
-          {/* progress dots */}
           <ol aria-label={t("learn.progress")} className="mt-4 flex justify-center gap-2">
             {qs.map((x, i) => (
               <li key={x.id}>
@@ -285,12 +279,10 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
   const [result, setResult] = useState<Feedback | null>(q.attempt);
   const [help, setHelp] = useState<HelpOut[]>([]);
   const [assisted, setAssisted] = useState(q.helpUsed.length > 0);
-  // created on the first submit and reused for retries, so a double click or a resend is idempotent
   const requestId = useRef<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
 
-  // active processing time: pauses while the tab is hidden
   const elapsed = useRef(0);
   const since = useRef<number | null>(null);
   useEffect(() => {
@@ -365,7 +357,6 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
       {q.itemOrigin === "cloze" ? <p className="mt-2 text-[1.0625rem] text-ink-soft">{t("learn.fillBlank")}</p> : null}
       {view.facts ? <p className="mt-2 text-[1.0625rem] text-ink-soft">{t("learn.mapContext", { d: num(view.facts.denominator) })}</p> : null}
 
-      {/* reviews test retention: no explanation before the answer */}
       {view.facts && !result && view.session.kind !== "review" ? (
         <div className="mt-5">
           <Explanation format={view.session.format} map={view.facts.map} segments={segments} />
@@ -513,7 +504,6 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
   );
 }
 
-/** Sentence with a visible gap; screen readers hear "missing word" instead of underscores. */
 function ClozeText({ text, quote }: { text: string; quote: string }) {
   const { t } = useI18n();
   const at = text.indexOf(BLANK);
@@ -528,7 +518,6 @@ function ClozeText({ text, quote }: { text: string; quote: string }) {
   );
 }
 
-/** Rules and models cannot rule out unclear tasks: the learner can take one out of the pool. */
 function RemoveTask({ itemId }: { itemId: string }) {
   const { t, tk } = useI18n();
   const toast = useToast();
@@ -602,7 +591,7 @@ function Summary({ view, qs, reload }: { view: SessionView; qs: PublicQ[]; reloa
   const { game } = useGame();
   useEffect(() => {
     headingRef.current?.focus();
-    notifyGame(); // points, level-ups and badges are picked up by the game layer
+    notifyGame();
   }, []);
 
   const startNext = useCallback(

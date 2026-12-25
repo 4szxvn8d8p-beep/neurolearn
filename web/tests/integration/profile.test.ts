@@ -10,7 +10,6 @@ let env: ReturnType<typeof useTempData>;
 beforeEach(() => (env = useTempData()));
 afterEach(() => env.cleanup());
 
-/** Answers the current step; `hits` = how many learn answers per format are correct. */
 function answerStep(runId: string, hits: Record<string, number>) {
   const st = runState(runId);
   if (st.step.type !== "learn" && st.step.type !== "recall") return st;
@@ -23,7 +22,6 @@ function answerStep(runId: string, hits: Record<string, number>) {
   return runState(runId);
 }
 
-/** Answers all recall questions of a run in the pause/recall step. */
 function answerRecall(runId: string, correct = true) {
   const st = runState(runId);
   for (const f of st.run.order) {
@@ -57,7 +55,6 @@ describe("profile trials (Auftrag 04, T01)", () => {
     for (let i = 0; i < 3; i++) answerStep(runId, hits);
     expect(runState(runId).step.type).toBe("pause");
     const st = runState(runId);
-    // the pause step already carries the recall questions, but never the material itself
     expect(st.network).toBeNull();
     expect(st.questions.map((q) => [q.phase, q.item])).toEqual([
       ["recall", "start"],
@@ -74,7 +71,6 @@ describe("profile trials (Auftrag 04, T01)", () => {
     expect(view.summary?.calibration.rated).toBe(12);
     expect(view.explanation?.map((x) => x.key)).toContain("decisionMostHits");
     expect(view.explanation?.at(-1)?.key).toBe("outlook");
-    // profile trials never become review observations
     expect(observations()).toEqual([]);
   });
 
@@ -201,7 +197,6 @@ describe("age bands adapt the profile test (owner decision 2026-12-21)", () => {
     const network = step.network;
     expect(() => recordTrial({ runId, network, item: "odd_one", phase: "learn", choice: NETWORKS[network].distractors[0], elapsedMs: 1000 })).toThrow("item_phase_mismatch");
 
-    // a later change of the band does not change the running test
     updateProfile({ ageGroup: "senior" });
     expect(startOrResumeRun().run.ageGroup).toBe("junior");
 

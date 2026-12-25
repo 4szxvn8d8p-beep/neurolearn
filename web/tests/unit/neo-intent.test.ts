@@ -50,7 +50,6 @@ describe("Neo small-talk intents", () => {
   it("leaves content questions to the model or the documents", () => {
     expect(detectIntent("Was bedeutet der Massstab 1:25000?")).toBe("other");
     expect(detectIntent("")).toBe("other");
-    // greeting only at the start, so a question that mentions "hi" is not small talk
     expect(detectIntent("Was heisst hi auf Deutsch")).toBe("other");
   });
 

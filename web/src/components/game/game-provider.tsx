@@ -19,11 +19,6 @@ const GameCtx = createContext<Ctx>({ game: null, refresh: async () => {}, celebr
 
 type Seen = { level: number; badges: BadgeId[] };
 
-/**
- * Loads the learner's game state and notices what is new since the last
- * visit (level-ups, badges). The last seen state lives in localStorage per
- * mode, so demo data never triggers celebrations in the normal app.
- */
 export function GameProvider({ children }: { children: ReactNode }) {
   const { health } = useStatus();
   const mode = health?.mode ?? null;
@@ -50,7 +45,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
       window.localStorage.setItem(key, JSON.stringify({ level: g.level.level, badges: earned } satisfies Seen));
     } catch {
-      /* the game layer is optional: keep the last state */
     } finally {
       busy.current = false;
     }
@@ -77,7 +71,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
 export const useGame = () => useContext(GameCtx);
 
-/** Tell the game layer that something worth points may have happened. */
 export function notifyGame() {
   if (typeof window !== "undefined") window.dispatchEvent(new Event("neurolearn:game"));
 }

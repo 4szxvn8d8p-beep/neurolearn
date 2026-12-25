@@ -4,10 +4,6 @@ import { attempts, documents, helpEvents, profileRuns, questions, sessions, topi
 import { now } from "../clock";
 import { computeGame, type FinishedUnit } from "@/domain/gamification";
 
-/**
- * Collects the learner's own activity for the game layer. Prepared example
- * sessions are excluded: nobody earns points for fictitious data.
- */
 export function gameState(tzOffsetMin = 0) {
   const db = getDb();
   const units: FinishedUnit[] = db

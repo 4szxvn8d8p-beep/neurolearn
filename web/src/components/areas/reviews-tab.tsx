@@ -14,7 +14,6 @@ import { EmptyState } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
 import type { ReviewItem } from "@/types/api";
 
-/** Local "YYYY-MM-DDTHH:mm" for <input type="datetime-local">. */
 export function toLocalInput(iso: string) {
   const d = new Date(iso);
   const p = (n: number) => String(n).padStart(2, "0");

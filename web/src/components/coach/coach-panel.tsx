@@ -19,10 +19,6 @@ type Msg = { id: number; role: "user"; text: string; mode: Mode } | { id: number
 
 let lastArea: string | null = null;
 
-/**
- * The central coach. It only answers from the active area's selected pages.
- * The chat lives in memory only and is cleared when the area changes.
- */
 export function CoachPanel({
   areaId,
   areaTitle,

@@ -43,7 +43,6 @@ export const BADGE_ICON: Record<BadgeId, LucideIcon> = {
   tasks_50: Award,
 };
 
-/** One calm tint per badge family (fills only; text stays in ink). */
 const BADGE_TONE: Record<BadgeId, string> = {
   first_steps: "bg-brand-soft text-brand",
   profile_explorer: "bg-grape-soft text-grape",
@@ -75,7 +74,6 @@ export function BadgeMedal({ id, earned, size = "md" }: { id: BadgeId; earned: b
   );
 }
 
-/** Level progress as a labelled bar. */
 export function LevelBar({ game, className }: { game: GameData; className?: string }) {
   const { t, tk, num } = useI18n();
   const lv = game.level;
@@ -104,7 +102,6 @@ export function LevelBar({ game, className }: { game: GameData; className?: stri
   );
 }
 
-/** Seven day dots for the current week (Mon–Sun); any 3 days reach the goal. */
 export function WeekDots({ game }: { game: GameData }) {
   const { t, list } = useI18n();
   const names = list("game.weekdays");
@@ -131,7 +128,6 @@ export function WeekDots({ game }: { game: GameData }) {
   );
 }
 
-/** Compact level/week chip for the header. */
 export function GameChip() {
   const { game } = useGame();
   const { t } = useI18n();
@@ -156,7 +152,6 @@ export function GameChip() {
   );
 }
 
-/** Level, weekly rhythm and badges in one calm card. */
 export function GameStrip({ game }: { game: GameData }) {
   const { t, num } = useI18n();
   const recent = game.badges.filter((b) => b.earned).slice(-3);
@@ -232,10 +227,6 @@ export function BadgeGrid({ game }: { game: GameData }) {
 
 const CONFETTI = ["#2452ac", "#f7c548", "#e8604c", "#07685a"];
 
-/**
- * Non-blocking celebration card (level-up / new badge). It never covers
- * controls with an invisible layer: only the card itself takes clicks.
- */
 export function CelebrationLayer() {
   const { celebration, dismiss } = useGame();
   const { t, tk } = useI18n();

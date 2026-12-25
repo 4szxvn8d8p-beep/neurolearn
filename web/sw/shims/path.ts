@@ -1,4 +1,3 @@
-/** Minimal POSIX node:path for the service worker (cwd is "/app"). */
 export const sep = "/";
 
 function normalize(p: string): string {

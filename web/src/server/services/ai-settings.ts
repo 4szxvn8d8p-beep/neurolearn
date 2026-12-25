@@ -7,7 +7,6 @@ export type AiChoice = "browser" | "ollama";
 
 const KEY = "ai_provider";
 
-/** The model the learner chose in the settings; without a choice the configured default. */
 export function getAiChoice(): AiChoice {
   const v = getDb().select().from(settings).where(eq(settings.key, KEY)).get()?.value;
   if (v === "browser" || v === "ollama") return v;

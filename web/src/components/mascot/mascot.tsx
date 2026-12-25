@@ -5,16 +5,6 @@ import { cn } from "@/lib/utils";
 
 export type MascotMood = "happy" | "wave" | "think" | "cheer" | "encourage" | "sleep";
 
-/**
- * Neo – NeuroLearn's own mascot: a friendly neuron with two dendrite
- * antennae. Original drawing (inline SVG, no external assets).
- *
- * Motion (all CSS, switched off by prefers-reduced-motion):
- * idle breathing + sway, blinking, glowing and wiggling antennae, swinging
- * arms, looking around; mood-specific motion (wave, cheer jump, think tilt,
- * sleep breathing). `interactive` makes the eyes follow the pointer and lets
- * a click/tap make Neo jump with a few sparks.
- */
 export function Mascot({
   mood = "happy",
   size = 96,
@@ -26,7 +16,6 @@ export function Mascot({
   mood?: MascotMood;
   size?: number;
   className?: string;
-  /** accessible name; without it the drawing is decorative */
   label?: string;
   animated?: boolean;
   interactive?: boolean;
@@ -38,7 +27,6 @@ export function Mascot({
   const [look, setLook] = useState<{ x: number; y: number } | null>(null);
   const [boing, setBoing] = useState(0);
 
-  // eyes follow the pointer (only when interactive and motion is allowed)
   useEffect(() => {
     if (!interactive || !animated) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -112,11 +100,9 @@ export function Mascot({
         </radialGradient>
       </defs>
 
-      {/* soft shadow on the ground, shrinks when Neo jumps */}
       <ellipse className="neo-shadow" cx="60" cy="118" rx="30" ry="4.5" fill="#132e43" opacity="0.12" />
 
       <g className="neo-body">
-        {/* dendrites */}
         <g className="neo-antenna-l">
           <g fill="none" stroke="#2452ac" strokeWidth="4" strokeLinecap="round">
             <path d="M47 36 C44 26 40 20 33 13" />
@@ -134,11 +120,9 @@ export function Mascot({
           <circle className="neo-glow" cx="95" cy="25" r="3.5" fill="#7fd6bf" />
         </g>
 
-        {/* feet */}
         <ellipse cx="47" cy="110" rx="10" ry="6" fill="#1d4594" />
         <ellipse cx="73" cy="110" rx="10" ry="6" fill="#1d4594" />
 
-        {/* resting arms sit behind the body */}
         {effective !== "cheer" ? (
           <g className="neo-arm-l">
             <ellipse cx="20" cy="78" rx="7" ry="11" fill="#2f5fc4" transform="rotate(25 20 78)" />
@@ -150,12 +134,10 @@ export function Mascot({
           </g>
         ) : null}
 
-        {/* body */}
         <path d="M60 30 C86 30 101 48 101 70 C101 93 83 108 60 108 C37 108 19 93 19 70 C19 48 34 30 60 30 Z" fill={`url(#${body})`} />
         <ellipse cx="60" cy="90" rx="24" ry="14" fill="#ffffff" opacity="0.13" />
         <ellipse cx="44" cy="44" rx="9" ry="5" fill="#ffffff" opacity="0.25" transform="rotate(-20 44 44)" />
 
-        {/* raised arms are drawn in front of the body */}
         {effective === "cheer" ? (
           <g className="neo-arm-l-up">
             <ellipse cx="17" cy="50" rx="7.5" ry="12" fill="#3466cc" stroke="#2452ac" strokeWidth="1.5" transform="rotate(35 17 50)" />
@@ -167,7 +149,6 @@ export function Mascot({
           </g>
         ) : null}
 
-        {/* eyes */}
         {closed ? (
           <g fill="none" stroke="#132e43" strokeWidth="3" strokeLinecap="round">
             <path d="M39 64 Q46 69 53 64" />
@@ -192,11 +173,9 @@ export function Mascot({
           </g>
         ) : null}
 
-        {/* cheeks */}
         <ellipse className="neo-cheek" cx="35" cy="78" rx="6" ry="3.5" fill="#ff8a7a" opacity="0.6" />
         <ellipse className="neo-cheek" cx="85" cy="78" rx="6" ry="3.5" fill="#ff8a7a" opacity="0.6" />
 
-        {/* mouth */}
         {effective === "cheer" ? (
           <g>
             <path d="M49 79 Q60 96 71 79 Z" fill="#132e43" />

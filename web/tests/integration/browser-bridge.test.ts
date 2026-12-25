@@ -41,11 +41,9 @@ describe("browser model bridge", () => {
     const reply = provider.chat({ messages: [{ role: "user", content: "hi" }], jsonSchema: { type: "object" } });
     const job = await waiting;
     expect(job?.messages).toEqual([{ role: "user", content: "hi" }]);
-    // a second tab does not get the same job
     expect(await pollBridge({ state: "ready", progress: 1 }, 0)).toBeNull();
     expect(completeJob(job!.id, { content: '{"ok":true}' })).toBe(true);
     await expect(reply).resolves.toBe('{"ok":true}');
-    // unknown or finished jobs are ignored
     expect(completeJob(job!.id, { content: "again" })).toBe(false);
   });
 

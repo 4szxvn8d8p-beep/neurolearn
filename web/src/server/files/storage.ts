@@ -3,10 +3,6 @@ import path from "node:path";
 import { config } from "../config";
 import { newId } from "../ids";
 
-/**
- * Local file storage outside public/. Files get internal names; the original
- * name is only stored as display text in the database.
- */
 export function saveTemp(bytes: Uint8Array): string {
   const { tmpDir } = config();
   fs.mkdirSync(tmpDir, { recursive: true });

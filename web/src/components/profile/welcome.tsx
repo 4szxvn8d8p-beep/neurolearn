@@ -15,14 +15,12 @@ import { LanguageSwitch } from "@/components/layout/language-switch";
 import { useAudience } from "@/components/layout/audience";
 import { Mascot } from "@/components/mascot/mascot";
 
-/** Flat colour and picture per age band. */
 const AGE_STYLE: Record<AgeGroup, { Icon: LucideIcon; tile: string; ring: string }> = {
   junior: { Icon: Backpack, tile: "bg-sun text-ink", ring: "border-sun-ink bg-sun-soft shadow-[0_4px_0_var(--color-sun-ink)]" },
   middle: { Icon: BookOpen, tile: "bg-hint text-white", ring: "border-hint bg-hint-soft shadow-[0_4px_0_var(--color-hint)]" },
   senior: { Icon: GraduationCap, tile: "bg-grape text-white", ring: "border-grape bg-grape-soft shadow-[0_4px_0_var(--color-grape)]" },
 };
 
-/** Step 1: age band. It adapts the test and, for the youngest band, wording and text size. */
 function AgeStep({ onDone }: { onDone: () => void }) {
   const { t, tk } = useI18n();
   const { ageGroup, setAgeGroup } = useAudience();
@@ -124,7 +122,6 @@ function AgeStep({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Step 2: short introduction, then the profile test or "later". */
 function IntroStep({ onBack }: { onBack: () => void }) {
   const { t, tk } = useI18n();
   const { ageGroup } = useAudience();
@@ -202,12 +199,10 @@ function IntroStep({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** First start: age band first, then a short introduction. */
 export function Welcome() {
   const router = useRouter();
   const [step, setStep] = useState<"age" | "intro">("age");
   const { data } = useApi<ProfileView>("/api/profile");
-  // existing profiles that only lacked the age band go straight back to Today after choosing it
   const onlyAge = !!data && data.profile.onboarding !== "new" && data.profile.ageGroup === null;
   const afterAge = () => (onlyAge ? router.replace("/") : setStep("intro"));
   return <div className="mx-auto max-w-3xl">{step === "age" ? <AgeStep onDone={afterAge} /> : <IntroStep onBack={() => setStep("age")} />}</div>;

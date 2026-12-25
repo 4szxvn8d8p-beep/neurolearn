@@ -1,9 +1,3 @@
-/**
- * better-sqlite3 replacement for the service worker, on the official SQLite WASM
- * build (FTS5 + trigram included). Implements the synchronous subset that
- * drizzle-orm/better-sqlite3 and the server code use. The database runs in memory;
- * its image is loaded from and saved to the fs shim (and so to IndexedDB).
- */
 import { readBytes, writeBytes } from "./fs";
 
 type Sqlite3 = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -12,12 +6,10 @@ type OoDb = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 let sqlite3: Sqlite3 | null = null;
 const open = new Set<Database>();
 
-/** Must run (awaited) before the first `new Database()`. */
 export function setSqlite3(s: Sqlite3) {
   sqlite3 = s;
 }
 
-/** Writes every open database back to its file (called after each write request). */
 export function persistAll() {
   for (const db of open) db.persist();
 }
@@ -27,7 +19,6 @@ type Param = string | number | bigint | null | Uint8Array | boolean | undefined;
 function bindable(params: Param[]): unknown[] | Record<string, unknown> | undefined {
   if (params.length === 0) return undefined;
   if (params.length === 1 && params[0] && typeof params[0] === "object" && !(params[0] instanceof Uint8Array)) {
-    // named parameters: better-sqlite3 keys have no prefix
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(params[0] as Record<string, unknown>)) out[/^[:@$]/.test(k) ? k : `@${k}`] = norm(v as Param);
     return out;
@@ -97,7 +88,6 @@ export default class Database {
 
   private savedChanges = -1;
 
-  /** Saves the image when anything changed since the last save. */
   persist() {
     const n = sqlite3.capi.sqlite3_total_changes(this.db.pointer) as number;
     if (n === this.savedChanges) return;

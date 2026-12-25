@@ -6,12 +6,10 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 type Toast = { id: number; tone: "success" | "error"; text: string };
 const ToastCtx = createContext<(text: string, tone?: Toast["tone"]) => void>(() => {});
 
-/** Success and error messages announced via an aria-live region. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Toast[]>([]);
   const push = useCallback((text: string, tone: Toast["tone"] = "success") => {
     const id = Date.now() + Math.random();
-    // one message at a time, so it does not cover the page
     setItems([{ id, tone, text }]);
     setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), 4200);
   }, []);

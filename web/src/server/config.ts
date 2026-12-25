@@ -2,7 +2,6 @@ import path from "node:path";
 
 export type AppMode = "normal" | "demo" | "test";
 
-/** Server configuration from environment (.env.local). Never exposed to the browser. */
 export function config() {
   const mode = (process.env.NEUROLEARN_MODE ?? "normal") as AppMode;
   const defaultDir = mode === "demo" ? "./data/demo" : "./data/app";
@@ -16,7 +15,6 @@ export function config() {
     maxUploadBytes: Number(process.env.MAX_UPLOAD_MB ?? 10) * 1024 * 1024,
     maxPages: Number(process.env.MAX_PAGES ?? 40),
     ai: {
-      /** default provider; the choice in the settings overrides it (except the test double) */
       provider: (["browser", "ollama", "fake"].includes(process.env.AI_PROVIDER ?? "") ? process.env.AI_PROVIDER : "browser") as "browser" | "ollama" | "fake",
       baseUrl: process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434",
       model: process.env.OLLAMA_MODEL ?? "qwen3:4b",
@@ -25,7 +23,6 @@ export function config() {
   };
 }
 
-/** Only loopback model endpoints are accepted: no silent cloud fallback. */
 export function isLoopbackUrl(raw: string): boolean {
   try {
     const u = new URL(raw);

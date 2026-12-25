@@ -1,8 +1,3 @@
-/**
- * Tour through the app after the profile test (owner decision 2026-12-25).
- * `page`: where the step takes place; `target`: element marked with data-tour="…".
- * A step without a target, or whose target is not on the page, is shown in the middle.
- */
 export type TourStep = { key: "welcome" | "today" | "areas" | "flow" | "points" | "profile" | "settings" | "neo"; page: string; target: string | null };
 
 export const TOUR_STEPS: readonly TourStep[] = [
@@ -18,7 +13,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
 
 export type Box = { top: number; left: number; width: number; height: number };
 
-/** Places the card below or above the highlighted element, always inside the window. */
 export function placeCard(box: Box, card: { width: number; height: number }, view: { width: number; height: number }, gap = 16): { top: number; left: number } {
   const margin = 12;
   const clamp = (v: number, max: number) => Math.max(margin, Math.min(v, max));

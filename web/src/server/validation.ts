@@ -2,8 +2,6 @@ import { DEFAULT_LOCALE } from "@/i18n";
 import { z } from "zod";
 import { EXAM_TYPES } from "@/domain/exam";
 
-/** Server-side input validation for all API routes. Messages are i18n keys. */
-
 const title = z.string().trim().min(1, "error.title_required").max(120, "error.title_too_long");
 
 export const AreaCreate = z.object({
@@ -35,7 +33,6 @@ export const TopicProposalRequest = z.object({
   locale: z.enum(["de", "en", "fr"]).default(DEFAULT_LOCALE),
 });
 
-/** "model" needs the language model, "cloze" builds fill-in tasks from source sentences. */
 export const ItemDraftRequest = z.object({
   locale: z.enum(["de", "en", "fr"]).default(DEFAULT_LOCALE),
   method: z.enum(["model", "cloze"]).default("model"),
@@ -98,7 +95,6 @@ export const CoachBody = z.object({
   locale: z.enum(["de", "en", "fr"]).default(DEFAULT_LOCALE),
 });
 
-/** mode is sent when the learner starts from the intro; without it the open run is only loaded */
 export const ProfileRunBody = z.object({ mode: z.enum(["sound", "silent"]).optional() });
 
 export const ProfileTrialBody = z.object({

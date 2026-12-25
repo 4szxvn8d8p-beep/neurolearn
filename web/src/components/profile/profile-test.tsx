@@ -22,10 +22,8 @@ import type { RunState } from "@/types/api";
 import { LearnMaterial, ThemeBadge } from "./test-material";
 import { TestResult } from "./test-result";
 
-/** Facts shown between the experiments in turn; "forgetting" belongs to the pause. */
 const BRAIN_FACTS = ["retrieval", "workingMemory"] as const;
 
-/** Countdown that stops while paused or while the tab is hidden. */
 function useCountdown(seconds: number, paused: boolean, onDone: () => void) {
   const [left, setLeft] = useState(seconds);
   const done = useRef(false);
@@ -217,7 +215,6 @@ function LearnStep({ state, onState }: { state: RunState; onState: (s: RunState)
   );
 }
 
-/** Neo explains a well-established memory effect between two experiments. */
 function BrainBreak({ position, fact, onGo }: { position: number; fact: "retrieval" | "workingMemory"; onGo: () => void }) {
   const { t } = useI18n();
   return (
@@ -247,7 +244,6 @@ function BrainBreak({ position, fact, onGo }: { position: number; fact: "retriev
   );
 }
 
-/** Distraction between learning and recall: quick sums that do not count anywhere. */
 function PauseStep({ onGo, plan }: { onGo: () => void; plan: TestPlan }) {
   const { t } = useI18n();
   const left = useCountdown(plan.pauseSeconds, false, () => {});
@@ -454,7 +450,6 @@ function Survey({ runId, formats, onDone }: { runId: string; formats: string[]; 
             onChange={(v) => setPreferred(v === "none" ? null : v)}
             options={[
               { value: "none", label: t("test.noAnswer") },
-              // in the fixed order of the formats, not in the order of this run
               ...FORMATS.filter((f) => formats.includes(f)).map((f) => ({ value: f, label: t(`format.${f}`) })),
             ]}
           />
@@ -503,7 +498,6 @@ function Survey({ runId, formats, onDone }: { runId: string; formats: string[]; 
   );
 }
 
-
 export function ProfileTest() {
   const { t } = useI18n();
   const router = useRouter();
@@ -524,7 +518,6 @@ export function ProfileTest() {
     }
   }, []);
 
-  /** From the intro: fixes whether audio and video are part of this run. */
   const begin = useCallback(async (mode: TestMode) => {
     try {
       setState(await api<RunState>("/api/profile/run", { json: { mode } }));

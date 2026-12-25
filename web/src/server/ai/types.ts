@@ -4,7 +4,6 @@ export type ModelState = "online" | "offline" | "missing_model" | "config_error"
 
 export type ProviderKind = "browser" | "ollama" | "fake";
 
-/** `progress` (0–1) is only set while the browser model loads. */
 export type ModelStatus = { state: ModelState; provider: ProviderKind; model: string; label: string; progress?: number };
 
 export class AIError extends Error {
@@ -13,10 +12,6 @@ export class AIError extends Error {
   }
 }
 
-/**
- * The only way the app talks to a language model. Implementations return
- * unknown data; callers must validate it with Zod before use.
- */
 export interface AIProvider {
   readonly kind: ProviderKind;
   readonly model: string;

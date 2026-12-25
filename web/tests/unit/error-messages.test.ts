@@ -5,7 +5,6 @@ import { de } from "@/i18n/de";
 import { en } from "@/i18n/en";
 import { fr } from "@/i18n/fr";
 
-/** Every error code the server can send must have a message in every language. */
 function serverErrorCodes(): string[] {
   const codes = new Set<string>();
   const walk = (dir: string) => {

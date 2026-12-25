@@ -18,7 +18,6 @@ const icons: Record<Tone, ReactNode> = {
   error: <CircleAlert aria-hidden />,
 };
 
-/** Text + symbol, never colour alone (spec page 7 "Fehler erhalten Text und Symbol"). */
 export function Notice({ tone = "info", title, children, action, className, role }: { tone?: Tone; title?: ReactNode; children?: ReactNode; action?: ReactNode; className?: string; role?: "alert" | "status" }) {
   return (
     <div role={role ?? (tone === "error" ? "alert" : "status")} className={cn("flex gap-3 rounded-[var(--radius-md)] border px-4 py-3 text-[0.9375rem] [&>svg]:mt-0.5 [&>svg]:size-5 [&>svg]:shrink-0", styles[tone], className)}>

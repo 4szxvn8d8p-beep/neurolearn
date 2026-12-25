@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { biologyPdf } from "../helpers/biology-pdf";
 import { noHorizontalOverflow } from "./helpers";
 
-/** US version: a first-time visitor without a saved language gets American English and US units. */
 test.use({ storageState: { cookies: [], origins: [] }, locale: "en-US" });
 
 const MAP_SCALE = path.resolve(__dirname, "../../../fixtures/Map-Scale.pdf");
@@ -42,7 +41,6 @@ test("US: English by default, school levels, inches and feet from upload to feed
   await page.waitForURL(/\/learn\//);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("A route is 4 inches long on the map. How many feet is it in real life?");
 
-  // the explanation as a video: segments are added up; without a voice on this device audio is not offered
   await page.getByRole("radio", { name: "Video", exact: true }).click();
   await page.getByTestId("film-play").click();
   await expect(page.getByTestId("scale-film")).toContainText("2 × 2,000 ft = 4,000 ft");
@@ -53,7 +51,6 @@ test("US: English by default, school levels, inches and feet from upload to feed
   await expect(page.getByTestId("feedback")).toHaveAttribute("data-correct", "true");
   await expect(page.getByTestId("feedback")).toContainText("4 × 2,000 ft = 8,000 ft");
 
-  // task 2 asks for inches, tasks 3 and 4 are choice and match; task 5 takes "14,000" with a comma
   for (let i = 2; i <= 5; i++) {
     await page.getByTestId("next-question").click();
     const radios = page.locator('input[type=radio][name^="q-"]');
@@ -90,13 +87,11 @@ test("own notes without AI: fill-in tasks, a mistake, the next step and progress
   await card.getByTestId("confirm-topic").click();
   await card.getByTestId("create-cloze").click();
   await expect(card.getByText("8 fill-in tasks are ready.")).toBeVisible();
-  // the answers are not shown before practicing
   await expect(card.getByText("(Correct answer according to the draft)")).toHaveCount(0);
   await card.getByTestId("approve-all").click();
   await card.getByTestId("start-topic").click();
   await page.waitForURL(/\/learn\//);
   await expect(page.getByText("Which word is missing?")).toBeVisible();
-  // question cards have no format choice
   await expect(page.getByRole("radiogroup", { name: "Current format" })).toHaveCount(0);
   for (let i = 1; i <= 5; i++) {
     await expect(page.getByText(`Task ${i} of 5`).first()).toBeVisible();
@@ -133,7 +128,6 @@ test("test with sound: audio and video play, then the tour through the app", asy
       const player = page.getByTestId(kind);
       await player.getByTestId("play").click();
       await expect(player.getByTestId("play-time")).toHaveText(/0:0[1-9] \/ 0:(0[5-9]|1\d)/);
-      // the pause of the test also stops the sound, and it stays stopped
       await page.getByRole("button", { name: "Pause", exact: true }).click();
       const at = await player.getByTestId("play-time").textContent();
       await page.waitForTimeout(1200);
@@ -152,7 +146,6 @@ test("test with sound: audio and video play, then the tour through the app", asy
   await page.getByTestId("finish-test").click();
   await expect(page.getByTestId("test-result")).toBeVisible();
 
-  // the tour starts from the result and points at the real elements
   await page.getByTestId("result-tour").click();
   const tour = page.getByTestId("tour");
   for (const [step, target] of [["welcome", null], ["today", "next-step"], ["points", "points"], ["areas", "create-area"], ["flow", null], ["profile", "start-format"], ["settings", "settings"], ["neo", "neo"]] as const) {
@@ -173,7 +166,6 @@ test("test with sound: audio and video play, then the tour through the app", asy
   await page.getByTestId("tour-done").click();
   await expect(tour).toHaveCount(0);
 
-  // seen once: no offer on Today, but the settings can start it again; Escape ends it
   await page.goto("/");
   await expect(page.getByTestId("primary-action")).toBeVisible();
   await expect(page.getByTestId("tour-offer")).toHaveCount(0);
@@ -185,13 +177,11 @@ test("test with sound: audio and video play, then the tour through the app", asy
   await patchProfile(page, { ageGroup: "senior" });
 });
 
-/** From the page itself, so it also reaches the service worker of the browser version. */
 async function patchProfile(page: Page, body: Record<string, unknown>) {
   const status = await page.evaluate(async (b) => (await fetch("/api/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(b) })).status, body);
   expect(status).toBe(200);
 }
 
-/** Answers the visible trial question with the first option. */
 async function answerTrial(page: Page) {
   const q = page.getByTestId("trial-question");
   const key = await q.getAttribute("data-key");

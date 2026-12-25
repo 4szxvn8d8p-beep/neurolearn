@@ -1,21 +1,10 @@
-/**
- * Fill-in tasks from the learner's own material, without a language model.
- *
- * A complete sentence of the document is shown with one missing term; the wrong
- * options are other terms from the same material. Nothing is invented: sentence and
- * answer stand literally in the source. What the rules cannot know is whether a wrong
- * option would also make sense, so the tasks start as drafts and can be removed.
- * Pure and deterministic: the same passages always give the same tasks.
- */
 export type ClozePassage = { chunkId: number; text: string };
 
 export type ClozeDraft = {
   chunkId: number;
-  /** the sentence with BLANK in place of the term */
   prompt: string;
   options: string[];
   answerIndex: number;
-  /** the complete sentence, literally from the source */
   quote: string;
 };
 
@@ -24,16 +13,12 @@ const OPTIONS = 4;
 
 const STOP = new Set(
   (
-    // English function words and words that say little about the topic
     "about above after again against almost along also although always among another around because been before being below between both called came cannot come comes could does doing done down during each either else enough even every example examples few find first form forms found from gets give given gives good great have having here however into itself just keep kept kind kinds know known large last later least less like likely little long made make makes making many means might more most much must near need needs never next often once only order other others over part parts people place places rather really same second several shall should show shows side since small some something sometimes still such take takes than that their them then there these they thing things this those though three through time times together toward towards under until upon used uses using usually various very want well were what when where whether which while whole will with within without work works would year years your page chapter figure table different important certain main called become becomes helps help happens happen includes include contains contain " +
-    // German
     "aber alle allem allen aller alles also andere anderen anderer anderes auch beim beide beiden beispiel bereits besonders bevor bleibt dabei dadurch daher damit danach dann daraus darum davon dazu deren dessen diese diesem diesen dieser dieses doch dort durch eine einem einen einer eines einige einigen etwa etwas ganz gegen genau gibt haben hatte hier immer ihre ihrem ihren ihrer jede jedem jeden jeder jedes jedoch kann können keine keinen lange machen macht manche mehr mehrere meist meisten muss müssen nach nicht noch nur oben oder ohne schon sehr sein seine seinem seinen seiner seit sich sind sogar solche soll sollte sondern sowie teil teile über unter viel viele vielen vom von vor wann warum weil welche welcher welches wenn werden wird wurde wurden wie wieder wir zeigt zum zur zwei zwischen heisst nennt seite kapitel abbildung tabelle jahr jahre " +
-    // French
     "ainsi alors après aucun aussi autre autres avant avec avoir beaucoup bien cela celle celles celui cette ceux chaque chez comme comment contre dans depuis deux donc dont elle elles encore entre être exemple faire fait font grand grande ici jamais leur leurs lors lorsque mais même mêmes moins notre nous parce partie pendant petit petite peut peuvent plus plusieurs pour pourquoi quand quel quelle quelles quels sans selon sera sont sous souvent sur tous tout toute toutes très trois une utilise vers votre vous page chapitre figure tableau année années appelle"
   ).split(/\s+/),
 );
 
-/** Sentences that start like this usually need the sentence before them. */
 const DEPENDENT = /^(it|they|this|these|those|he|she|such|here|there|then|er|sie|es|dies|diese|dieser|dieses|dabei|dadurch|damit|il|elle|ils|elles|ce|cela|ces|cette|cet)\b/i;
 const ABBREVIATION = /(?:^|[\s(])(?:Dr|Mr|Mrs|Ms|Prof|St|No|Nr|Fig|Abb|vs|etc|ca|bzw|bspw|usw|resp|approx|e\.g|i\.e|z\.\s?B|d\.\s?h|p\.\s?ex|U\.S|\p{Lu})\.$/u;
 const TERM_ENDING = /(tion|sion|ment|ity|ism|sis|ence|ance|logy|graphy|ture|cy|ium|gen|cule|phere|tät|heit|keit|schaft|ung|nis|eur|euse|té)s?$/i;
@@ -43,18 +28,15 @@ const DEFINED_BEFORE = /\b(?:called|known as|named|heisst|heissen|genannt|appel�
 const ARTICLE_BEFORE = /(?:^|\s)(?:the|an?|of|der|die|das|den|dem|des|ein|eine|einen|le|la|les|un|une|du|de la)\s+$|[ld]['’]$/i;
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-/** Rough stem: enough to treat "cell"/"cells" as the same term. */
 const stem = (s: string) => fold(s).replace(/(?:es|en|er|s|e|n)$/, "");
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** FNV-1a, for a stable but mixed order of the options. */
 function hash(s: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
   return h >>> 0;
 }
 
-/** Complete sentences of a passage. PDF lines are joined, headings and list marks separate. */
 export function sentencesOf(text: string): string[] {
   const blocks: string[] = [];
   let open = "";
@@ -97,7 +79,6 @@ function usable(s: string): boolean {
     /^[\p{Lu}"“«]/u.test(s) &&
     /[.!]["”»)]?$/.test(s) &&
     !/[?|=_]|\.{3}|…|https?:|www\.|@/.test(s) &&
-    // a word split at the end of a PDF line
     !/\p{L}-\s\p{Ll}/u.test(s) &&
     (s.match(/\p{L}/gu)?.length ?? 0) / s.length > 0.65
   );
@@ -114,7 +95,6 @@ function termsOf(sentence: string, german: boolean): Term[] {
     const first = at <= 1;
     const capital = /^\p{Lu}/u.test(word);
     if (word.length < 4 || STOP.has(word.toLowerCase()) || count.get(stem(word)) !== 1) return [];
-    // German nouns are capitalised: only they are asked for
     if (german && !capital) return [];
     const before = sentence.slice(0, at);
     const after = sentence.slice(at + word.length);
@@ -130,7 +110,6 @@ function termsOf(sentence: string, german: boolean): Term[] {
   });
 }
 
-/** Creates up to `max` tasks. `skip` holds sentences that already have a task. */
 export function clozeDrafts(passages: ClozePassage[], opts: { language: string; max?: number; skip?: string[] }): ClozeDraft[] {
   const max = opts.max ?? 8;
   const german = opts.language === "de";
@@ -138,14 +117,12 @@ export function clozeDrafts(passages: ClozePassage[], opts: { language: string; 
   const sentences: Sentence[] = [];
   for (const p of passages) {
     for (const text of sentencesOf(p.text)) {
-      // passages of a page overlap: the same sentence counts once
       if (!usable(text) || seen.has(text)) continue;
       seen.add(text);
       sentences.push({ chunkId: p.chunkId, text, terms: termsOf(text, german) });
     }
   }
 
-  // how often a term occurs, and its spelling inside a sentence
   const terms = new Map<string, { word: string; n: number; best: number; name: boolean }>();
   for (const s of sentences) {
     for (const t of s.terms) {
@@ -196,7 +173,6 @@ export function clozeDrafts(passages: ClozePassage[], opts: { language: string; 
     const before = s.text.slice(0, best.at).replace(/(^|\s)([Aa])n?\s+$/, "$1$2/$2n ").replace("A/An ", "A/an ");
     out.push({
       chunkId: s.chunkId,
-      // "a" or "an" would give the answer away
       prompt: `${opts.language === "en" ? before : s.text.slice(0, best.at)}${BLANK}${s.text.slice(best.at + best.word.length)}`,
       options,
       answerIndex: options.indexOf(best.word),

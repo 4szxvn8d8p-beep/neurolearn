@@ -3,7 +3,6 @@
 import { useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Tabs with arrow-key navigation (WAI-ARIA tabs pattern). */
 export function Tabs<T extends string>({ tabs, value, onChange, label, idBase }: { tabs: Array<{ value: T; label: ReactNode; count?: number }>; value: T; onChange: (v: T) => void; label: string; idBase: string }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   return (

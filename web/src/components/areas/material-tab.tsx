@@ -49,7 +49,6 @@ export function MaterialTab({ areaId, documents, onChange }: { areaId: string; d
       const res = await uploadWithProgress<UploadResult>(`/api/areas/${areaId}/documents`, form, (p) =>
         setUpload((u) => (u ? { ...u, progress: p, phase: p >= 100 ? "processing" : "uploading" } : u)),
       );
-      // now there is something to lose: ask the browser to keep the site data
       if (IS_STATIC) void protectStorage();
       if (res.data.duplicate) setNotice(t("docs.duplicate", { name: res.data.document.originalName }));
       else toast(t("docs.imported", { name: res.data.document.originalName, n: res.data.document.pageCount ?? 0 }));

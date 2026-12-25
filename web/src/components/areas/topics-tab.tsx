@@ -91,7 +91,6 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
   const { start, busy } = useStartSession();
   const [items, setItems] = useState<ItemRow[] | null>(null);
   const [drafting, setDrafting] = useState(false);
-  /** number of fill-in tasks just created (null = not asked) */
   const [clozeResult, setClozeResult] = useState<number | null>(null);
   const confirmed = topic.status === "confirmed";
   const canLearn = topic.hasTemplate || topic.itemsApproved > 0;
@@ -114,7 +113,6 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
     try {
       const r = await api<{ created: number; items: ItemRow[] }>(`/api/topics/${topic.id}/items`, { json: { locale, method } });
       if (method === "cloze") setClozeResult(r.created);
-      // fill-in answers stay hidden at first: seeing them would spoil the practice
       if (method === "model" || items) setItems(r.items);
       onChange();
     } catch (e) {

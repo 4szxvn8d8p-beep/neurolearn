@@ -1,21 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 import { germanUi } from "./tests/e2e/german-ui";
 
-/**
- * Runs the E2E suite against the browser version (static export + service worker),
- * built without base path into .next-static-e2e and served like GitHub Pages.
- * Every test gets a fresh browser context, so a fresh database in IndexedDB.
- *   npm run test:e2e:static
- */
 const PORT = 3200;
 
-// the app starts in English; the German suite chooses German first, us.spec.ts tests the default
 export default defineConfig({
   testDir: "./tests",
   testMatch: ["e2e/**/*.spec.ts", "e2e-static/**/*.spec.ts"],
-  // these call the API directly (page.request), which bypasses the service worker;
-  // tests/e2e-static repeats their checks from inside the page. The keyboard test presses
-  // Tab while the first visit still sets up the service worker; e2e-static waits for the app first.
   grepInvert: /area form validates on client and server|T05\/T06|duplicate submission of an answer is rejected by the server|foreign origins cannot write|existing profile without an age band|keyboard: skip link and tabs work/,
   fullyParallel: false,
   workers: 1,

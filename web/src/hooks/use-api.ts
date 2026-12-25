@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 
-/** Loads JSON from the local API with loading, error and reload state. */
 export function useApi<T>(url: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState<boolean>(!!url);
-  /** increments after every successful load; lets callers ignore data from before a re-show */
   const [version, setVersion] = useState(0);
   const seq = useRef(0);
 

@@ -1,10 +1,5 @@
 import type { Locale, MessageKey } from "./index";
 
-/**
- * Simpler wording for the youngest age band (8–11). Only keys listed here change;
- * everything else uses the normal text. Placeholders must match the normal text
- * (checked in tests/unit/i18n.test.ts). Content stays the same: no extra claims.
- */
 export type JuniorMessages = Partial<Record<MessageKey, string>>;
 
 const de: JuniorMessages = {

@@ -4,18 +4,7 @@ import { BROWSER_MODEL } from "@/lib/webllm/model";
 
 export { BROWSER_MODEL };
 
-/**
- * Browser model (WebLLM on WebGPU). The model runs in the learner's own browser tab;
- * the server stays in charge: it builds the prompts (retrieval, injection guard),
- * hands one job at a time to the tab via a long-poll bridge, and validates the reply
- * exactly like an Ollama reply. Nothing leaves the device.
- *
- * The bridge state lives on globalThis so all route handlers of this process share it.
- */
-
-/** A tab that has not polled for this long counts as gone. */
 const STALE_MS = 35_000;
-/** Browser models are slower than Ollama on first token: allow more time. */
 const MIN_TIMEOUT_MS = 90_000;
 const MAX_QUEUE = 8;
 
@@ -72,10 +61,6 @@ export function browserStatus(now = Date.now()): ModelStatus {
   }
 }
 
-/**
- * Called by the hosting tab (POST /api/ai/bridge). Records the heartbeat and returns
- * the next open job, waiting up to `waitMs` for one. Only a ready engine gets jobs.
- */
 export async function pollBridge(report: { state: EngineState; progress: number; model?: string }, waitMs: number, signal?: AbortSignal): Promise<BridgeJob | null> {
   const b = bridge();
   b.engine = { state: report.state, progress: report.progress, model: report.model ?? BROWSER_MODEL, lastSeen: Date.now() };
@@ -109,7 +94,6 @@ export async function pollBridge(report: { state: EngineState; progress: number;
   });
 }
 
-/** Called by the hosting tab with the model's raw reply or an error code. */
 export function completeJob(id: string, result: { content: string } | { error: "invalid_output" | "timeout" | "offline" }): boolean {
   const b = bridge();
   const j = b.jobs.get(id);
@@ -149,7 +133,6 @@ export class BrowserProvider implements AIProvider {
   }
 }
 
-/** Test helper: forget every engine and job. */
 export function resetBridge() {
   const b = bridge();
   for (const j of b.jobs.values()) clearTimeout(j.timer);

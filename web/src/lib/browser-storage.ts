@@ -1,7 +1,3 @@
-/**
- * Browser version: did the service worker manage to save the last changes?
- * It marks its answers while changes exist only in memory (e.g. storage full).
- */
 let unsaved = false;
 const listeners = new Set<() => void>();
 
@@ -21,7 +17,6 @@ export function subscribeSaveState(l: () => void) {
 
 export const hasUnsavedChanges = () => unsaved;
 
-/** Asks the browser not to clear the data when the device runs low on space. true = granted. */
 export async function protectStorage(): Promise<boolean> {
   try {
     return (await navigator.storage?.persist?.()) ?? false;

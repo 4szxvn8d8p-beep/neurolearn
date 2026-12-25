@@ -1,7 +1,3 @@
-/**
- * node:crypto replacement for the service worker: randomUUID and a synchronous
- * SHA-256 (createHash("sha256")), which the upload dedupe needs.
- */
 export function randomUUID(): string {
   return globalThis.crypto.randomUUID();
 }

@@ -1,8 +1,3 @@
-/**
- * Page-wise PDF text extraction with PDF.js (pdfjs-dist, Node build).
- * The physical page number (from 1) is kept for every page and chunk.
- * The PDF is treated as data only: no scripts, no eval, no fonts loaded.
- */
 export type ExtractedPage = {
   pageNo: number;
   text: string;
@@ -29,7 +24,6 @@ export async function extractPdf(bytes: Uint8Array, maxPages: number): Promise<{
   } catch (e) {
     await task.destroy();
     const name = e instanceof Error ? e.name : "";
-    // log only the error type, never document content
     console.warn(`[import] PDF.js could not open the file: ${name || "unknown error"}${e instanceof Error ? ` (${e.message.slice(0, 120)})` : ""}`);
     throw new PdfReadError(name === "PasswordException" ? "encrypted" : "unreadable");
   }
@@ -51,7 +45,6 @@ export async function extractPdf(bytes: Uint8Array, maxPages: number): Promise<{
   }
 }
 
-/** Groups text items into lines by baseline, orders them top-down, left-right. */
 export function layoutPage(pageNo: number, items: TextItem[], pageWidth: number): ExtractedPage {
   const lines = new Map<number, TextItem[]>();
   for (const it of items) {
@@ -85,7 +78,6 @@ export function layoutPage(pageNo: number, items: TextItem[], pageWidth: number)
   return { pageNo, text, heading, warning };
 }
 
-/** First short line that is not an all-caps running header. */
 function pickHeading(lines: string[]): string | null {
   for (const l of lines.slice(0, 6)) {
     const letters = l.replace(/[^\p{L}]/gu, "");
@@ -96,10 +88,6 @@ function pickHeading(lines: string[]): string | null {
   return null;
 }
 
-/**
- * Splits a page into chunks of about 1 600 characters, overlapping at most 150
- * characters within the same page. Prefers sentence or line boundaries.
- */
 export function chunkPage(text: string, size = 1600, overlap = 150): string[] {
   const clean = text.trim();
   if (!clean) return [];

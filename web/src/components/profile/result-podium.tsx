@@ -9,7 +9,6 @@ import { FormatIcon } from "@/components/learning/format-icon";
 import type { Format } from "@/domain/learning/decision";
 export type PodiumEntry = { format: Format; direct: { correct: number; total: number }; recall: { correct: number; total: number } };
 
-/** Flat colours per face (front / side / top) – no gradients. */
 const COLORS: Record<Format, { front: string; side: string; top: string; light: { front: string; side: string; top: string } }> = {
   text: { front: "#2452ac", side: "#1a3d82", top: "#5c84d4", light: { front: "#9bb5ea", side: "#7f9cd8", top: "#c3d3f4" } },
   diagram: { front: "#00806a", side: "#055246", top: "#3fb39c", light: { front: "#8fd3c3", side: "#6dbcaa", top: "#bfe8de" } },
@@ -18,7 +17,7 @@ const COLORS: Record<Format, { front: string; side: string; top: string; light: 
   practice: { front: "#c26a1b", side: "#8a4a14", top: "#e59a57", light: { front: "#f0bf92", side: "#dba575", top: "#f7dcc2" } },
 };
 
-const MAX_H = 170; // px for 100 %
+const MAX_H = 170;
 const MIN_H = 6;
 const TILT = -20;
 
@@ -38,14 +37,7 @@ function Cuboid({ x, z, w, d, h, c, grown, delay }: { x: number; z: number; w: n
   );
 }
 
-/**
- * Results as a small 3D podium: per format a tall column (right after learning)
- * and a slim one (after the break), height = share of correct answers. Neo stands
- * on the column with the most hits. Rotate by dragging or with arrow keys.
- * A table gives the same numbers to screen readers.
- */
 export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winner: Format | null }) {
-  // questions per format of this run (fewer for the youngest age band)
   const nDirect = Math.max(0, ...entries.map((e) => e.direct.total));
   const nLater = Math.max(0, ...entries.map((e) => e.recall.total));
   const { t, tk } = useI18n();
@@ -74,7 +66,6 @@ export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winn
   };
 
   const n = entries.length;
-  // five formats need more room: closer columns on a wider floor
   const wide = n > 3;
   const W = wide ? 610 : 480;
   const H = MAX_H + 70;
@@ -101,7 +92,6 @@ export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winn
       >
         <div className={`absolute left-1/2 top-[40%] origin-center max-sm:top-[44%] ${wide ? "max-sm:scale-[0.54]" : "max-sm:scale-[0.72]"}`} style={{ width: W, height: H, marginLeft: -W / 2, marginTop: -H / 2 }}>
           <div style={{ position: "absolute", inset: 0, transformStyle: "preserve-3d", transform: `rotateX(${TILT}deg) rotateY(${ry}deg)`, transition: dragging ? "none" : "transform 300ms ease-out" }}>
-            {/* floor */}
             <div style={{ position: "absolute", left: 0, width: W, top: H - 120, height: 240, background: "#dfe6f1", borderRadius: 28, transform: "rotateX(90deg)" }} />
             {entries.map((e, i) => {
               const cx = W / 2 + (i - (n - 1) / 2) * gap;
@@ -112,7 +102,6 @@ export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winn
                 <Fragment key={e.format}>
                   <Cuboid x={cx - 14} z={0} w={58} d={58} h={hd} c={col} grown={grown} delay={i * 160} />
                   <Cuboid x={cx + 38} z={22} w={28} d={28} h={hr} c={col.light} grown={grown} delay={i * 160 + 300} />
-                  {/* label on the floor in front of the columns */}
                   <div
                     style={{ position: "absolute", left: cx - 60, width: 120, bottom: -6, transform: `translateZ(78px) rotateX(${-TILT}deg)`, transformOrigin: "bottom center" }}
                     className="flex flex-col items-center"
@@ -141,7 +130,6 @@ export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winn
         </span>
       </div>
 
-      {/* legend + format names */}
       <ul className={`mt-3 gap-2 text-center ${wide ? "flex flex-wrap justify-center gap-x-4 sm:grid sm:grid-cols-5" : "grid grid-cols-3"}`} aria-hidden>
         {entries.map((e) => (
           <li key={e.format} className={`flex items-center gap-1 ${wide ? "max-sm:gap-2 sm:flex-col" : "flex-col"}`}>
@@ -161,7 +149,6 @@ export function ResultPodium({ entries, winner }: { entries: PodiumEntry[]; winn
         </span>
       </div>
 
-      {/* the wrapper is hidden, not the table: a table ignores the 1 px width and would widen the page */}
       <div className="sr-only">
       <table>
         <caption>{t("test.result.visual.tableCaption")}</caption>

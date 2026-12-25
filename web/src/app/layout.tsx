@@ -4,7 +4,6 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
 
-/** Geist (SIL Open Font License), shipped locally: no font request leaves the device. */
 const sans = localFont({
   src: [
     { path: "./fonts/geist-latin.woff2", weight: "100 900", style: "normal" },

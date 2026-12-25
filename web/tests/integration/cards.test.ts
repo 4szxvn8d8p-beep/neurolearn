@@ -8,7 +8,6 @@ import { approveDrafts, draftClozeItems, listItems, proposeTopics, setItemStatus
 import { useTempData } from "../helpers/env";
 import { biologyPdf } from "../helpers/biology-pdf";
 
-/** The whole way with own material and without a language model. */
 describe("question cards from own material", () => {
   let data: ReturnType<typeof useTempData>;
   beforeEach(() => {
@@ -44,14 +43,11 @@ describe("question cards from own material", () => {
     expect(listItems(topicId).every((i) => i.origin === "cloze" && i.status === "draft")).toBe(true);
     expect(approveDrafts(topicId)).toBe(8);
     const view = createSession(topicId, { kind: "now", format: "diagram" });
-    // cards look the same in every format, so the unit does not claim another one
     expect(view.session).toMatchObject({ format: "text", cards: true });
     expect(view.questions).toHaveLength(5);
     expect(view.questions[0]).toMatchObject({ source: { documentName: "Biology.pdf", pageNo: 1 } });
-    // the answer key is not part of the unanswered question
     expect(JSON.stringify(view.questions[0])).not.toMatch(/answerIndex|correctLabel|quote/);
     expect(switchFormat(view.session.id, "practice").session.format).toBe("text");
-    // asking again does not repeat sentences, not even discarded ones
     setItemStatus(listItems(topicId)[0].id, "rejected");
     const before = listItems(topicId).map((i) => i.quote);
     draftClozeItems(topicId);

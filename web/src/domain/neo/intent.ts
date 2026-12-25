@@ -1,9 +1,4 @@
-/**
- * Small-talk intents for Neo's chat, recognised without a model (DE/EN/FR).
- * Used when no model is ready, so Neo still answers greetings and simple questions.
- */
 export type SmalltalkIntent = "greeting" | "thanks" | "how_are_you" | "who" | "help" | "bye" | "joke";
-/** Questions about the learner's own state: answered from real data, never by the model. */
 export type StatusIntent = "today" | "reviews" | "progress" | "week" | "exams" | "start_format" | "upload" | "date";
 export type NeoIntent = SmalltalkIntent | StatusIntent | "other";
 
@@ -20,7 +15,6 @@ const fold = (s: string) =>
     .trim();
 
 const RULES: Array<[NeoIntent, RegExp]> = [
-  // own learning state first, so "Hallo, was steht heute an?" is about today
   ["date", /\b(welche[rs]? (tag|datum|wochentag)|der wievielte|wie spat|wie spaet|wieviel uhr|wie viel uhr|what day|what date|what time|which day|quel jour|quelle date|quelle heure)\b/],
   ["reviews", /\b(wiederhol\w*|repetition\w*|reviews?|revision\w*|reviser|faellig|fallig|due)\b/],
   ["exams", /\b(pruefung\w*|prufung\w*|test am|exam\w*|next (test|quiz)|quiz(zes)?|midterms?|finals|examen\w*|controle\w*)\b/],
@@ -49,14 +43,12 @@ export function detectIntent(text: string): NeoIntent {
   if (!t) return "other";
   for (const [intent, re] of RULES) {
     if (!re.test(t)) continue;
-    // "Punkte", "Prüfung", "Level" can be course content: only about the learner when it is personal
     if (PERSONAL_ONLY.has(intent) && !PERSONAL.test(t) && !/\b(faellig|fallig|due)\b/.test(t)) continue;
     return intent;
   }
   return "other";
 }
 
-/** Which part of the app a path belongs to (for context and tips). */
 export type NeoPage = "home" | "areas" | "area" | "doc" | "learn" | "test" | "profile" | "settings" | "welcome";
 
 export function pageOf(path: string): NeoPage {
@@ -71,7 +63,6 @@ export function pageOf(path: string): NeoPage {
   return "home";
 }
 
-/** Area id from an area or document path, if any. */
 export function areaIdOf(path: string): string | null {
   return /^\/areas\/([0-9a-f-]{36})(?:\/|$|\?)/i.exec(path)?.[1] ?? null;
 }

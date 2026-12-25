@@ -1,6 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
-/** Builds small PDFs for tests: text pages or "scans" without a text layer. */
 export async function makePdf(pages: Array<string | null>): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);

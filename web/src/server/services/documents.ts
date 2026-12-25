@@ -14,10 +14,6 @@ export type DocumentRow = typeof documents.$inferSelect;
 
 export type ImportResult = { document: DocumentRow; duplicate: boolean };
 
-/**
- * Import pipeline with the four states received → extracting → ready | failed
- * (spec page 8). Only fully finished imports become searchable.
- */
 export async function importPdf(areaId: string, file: { name: string; bytes: Uint8Array }): Promise<ImportResult> {
   getArea(areaId);
   const cfg = config();
@@ -76,7 +72,6 @@ export async function importPdf(areaId: string, file: { name: string; bytes: Uin
   } catch (e) {
     removeTemp(tmp);
     const code = e instanceof AppError ? e.code : e instanceof PdfReadError ? e.message : "import_failed";
-    // discard partial index entries
     db.delete(chunks).where(eq(chunks.documentId, id)).run();
     db.delete(pages).where(eq(pages.documentId, id)).run();
     removeStored(storageKey);
@@ -128,7 +123,6 @@ export function documentDetail(id: string) {
   };
 }
 
-/** Page selection limits analysis, coach and quiz alike (questionnaire item 19). */
 export function setSelectedPages(id: string, selected: number[]) {
   const d = getDocument(id);
   if (d.state !== "ready") throw new AppError("document_not_ready", 409);

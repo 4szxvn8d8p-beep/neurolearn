@@ -4,10 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { INTL, type Locale } from "@/i18n";
 import { pickVoice } from "@/lib/speech";
 
-/** Browsers load their voices late; after this time without one, "no voice" is final. */
 const VOICE_WAIT_MS = 2000;
 
-/** voice: null = still looking, false = none on this device */
 export function useSpeech(locale: Locale) {
   const [found, setFound] = useState<{ locale: Locale; voice: SpeechSynthesisVoice | false } | null>(null);
   const [speaking, setSpeaking] = useState(false);

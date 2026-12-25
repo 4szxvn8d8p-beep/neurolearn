@@ -11,12 +11,6 @@ export type ObservationRow = Observation & {
   isExample: boolean;
 };
 
-/**
- * Builds observations for the format comparison. The adapter sets `eligible` only
- * for a real, free, first review 24–48 h after the unique origin session
- * (reference README). Profile trials are never part of this list, and neither are
- * topics with question cards: they look the same in every format.
- */
 export function observations(): ObservationRow[] {
   const db = getDb();
   const reviewsDone = db
@@ -64,13 +58,11 @@ export function observations(): ObservationRow[] {
 
 export function measuredPreference(topicId: string, level: string): Format | null {
   const rows = observations().filter((o) => o.eligible);
-  // only the first eligible observation per origin session is used
   const seen = new Set<string>();
   const unique = rows.filter((o) => (seen.has(o.session) ? false : (seen.add(o.session), true)));
   return preferred(unique, topicId, level);
 }
 
-/** Aggregated, honest statistics for the profile view. All values come from stored attempts. */
 export function progressStats() {
   const db = getDb();
   const finished = db
@@ -138,7 +130,6 @@ export function progressStats() {
     return {
       topicId: tp.topicId,
       topicTitle: tp.topicTitle,
-      /** no format comparison possible */
       cards: tp.cards,
       validObservations: eligible.length,
       ranked,

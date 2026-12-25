@@ -10,7 +10,6 @@ import { CardSection } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
 import { useToast } from "@/components/ui/toast";
 
-/** Browser version: what is stored, protection from automatic clearing, backup and restore. */
 export function StorageSettings() {
   const { t, tk, num } = useI18n();
   const toast = useToast();
@@ -63,7 +62,6 @@ export function StorageSettings() {
       if (!window.confirm(t("settings.backupConfirm"))) return;
       await api("/api/backup", { body: f });
       toast(t("settings.backupRestored"));
-      // every view must read the restored data
       window.location.reload();
     });
 

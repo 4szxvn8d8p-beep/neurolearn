@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { explainResult, summarizeTest, type SummaryTrial } from "@/domain/learning";
 
 type F = "text" | "diagram" | "practice";
-/** Builds trials: direct hits out of 4 and recall hits out of 2 per format; confidence optional. */
 function trials(direct: Record<F, number>, recall: Record<F, number>, confidence: (f: F, k: number, correct: boolean) => number | null = () => null): SummaryTrial[] {
   return (["text", "diagram", "practice"] as F[]).flatMap((f) => [
     ...[0, 1, 2, 3].map((k) => ({ format: f, phase: "learn" as const, correct: k < direct[f], elapsedMs: 4000, confidence: confidence(f, k, k < direct[f]) })),
@@ -25,7 +24,6 @@ describe("Neo explains the test result", () => {
     const s = explainResult({ summary, basis: "tie_preference", startFormat: "text", preference: "text" });
     expect(s.find((x) => x.key === "decisionTiePreference")?.params).toEqual({ formats: ["text", "diagram"], format: "text" });
     expect(s.find((x) => x.key === "recallDifferent")?.params).toEqual({ formats: ["practice"] });
-    // the preference already decided: no extra preference step
     expect(keys(s).some((k) => k.startsWith("preference"))).toBe(false);
     expect(keys(s)).toContain("noTypeNarrow");
   });

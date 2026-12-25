@@ -37,7 +37,6 @@ describe("fill-in tasks from the source", () => {
         if (i !== d.answerIndex) expect(d.quote.toLowerCase().split(/\W+/)).not.toContain(o.toLowerCase());
       });
     }
-    // the right answer is not always in the same place
     expect(new Set(drafts.map((d) => d.answerIndex)).size).toBeGreaterThan(1);
   });
   it("is stable and skips sentences that already have a task", () => {

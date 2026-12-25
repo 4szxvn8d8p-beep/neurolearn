@@ -94,11 +94,6 @@ export function touchArea(id: string) {
   getDb().update(areas).set({ updatedAt: now() }).where(eq(areas.id, id)).run();
 }
 
-/**
- * Deletion (spec page 11): lock first, remove files, then delete the records.
- * FTS rows are removed by the chunk delete trigger. On failure the area stays
- * locked and the job resumes on the next call.
- */
 export function deleteArea(id: string) {
   const db = getDb();
   const a = db.select().from(areas).where(eq(areas.id, id)).get();
@@ -107,14 +102,12 @@ export function deleteArea(id: string) {
   const docs = db.select().from(documents).where(eq(documents.areaId, id)).all();
   for (const d of docs) removeStored(d.storageKey);
   db.transaction((tx) => {
-    // explicit chunk deletion fires the FTS delete trigger for each row
     tx.run(sql`DELETE FROM chunks WHERE document_id IN (SELECT id FROM documents WHERE area_id = ${id})`);
     tx.delete(areas).where(eq(areas.id, id)).run();
   });
   return { deleted: true, documents: docs.length };
 }
 
-/** Resume deletions that were interrupted. */
 export function resumePendingDeletions() {
   const pending = getDb().select({ id: areas.id }).from(areas).where(eq(areas.state, "deleting")).all();
   for (const p of pending) deleteArea(p.id);

@@ -1,7 +1,6 @@
 # CLAUDE.md
 
 All project rules live in @AGENTS.md – read and follow them.
-The complete product and technical concept is in `docs/KONZEPT.md`.
 
 Useful commands (from the repo root; they forward to `web/`):
 - `npm run setup` – data folders, `.env.local`, migrations, Ollama check

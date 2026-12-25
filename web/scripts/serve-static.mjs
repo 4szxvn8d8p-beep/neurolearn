@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/**
- * Serves the static export like GitHub Pages does (for local checks of the browser version):
- *   node scripts/serve-static.mjs [dir=.next-static] [port=4100] [base=/neurolearn]
- * dir/index.html for folders, 404.html otherwise, nothing outside the base path.
- */
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -22,7 +17,6 @@ http
     rel = rel.slice(base.length);
     let file = path.join(dir, rel);
     if (!file.startsWith(dir)) return res.writeHead(400).end();
-    // like GitHub Pages: exact file, then .html, then folder index
     const isFile = (f) => fs.existsSync(f) && fs.statSync(f).isFile();
     if (!isFile(file) && isFile(file.replace(/\/$/, "") + ".html")) file = file.replace(/\/$/, "") + ".html";
     else if (!isFile(file) && isFile(path.join(file, "index.html"))) file = path.join(file, "index.html");

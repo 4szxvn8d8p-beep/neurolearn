@@ -21,12 +21,10 @@ afterEach(() => {
   env.cleanup();
 });
 
-
 describe("game state from real activity", () => {
   it("counts material, answers, units and help – and ignores prepared example sessions", async () => {
     const { topic } = await confirmedScaleTopic();
     const before = gameState(60);
-    // material earns badges, never points
     expect(before.xp).toBe(0);
     expect(before.badges.find((b) => b.id === "bookworm")!.earned).toBe(true);
 
@@ -43,7 +41,6 @@ describe("game state from real activity", () => {
     expect(after.badges.find((b) => b.id === "curious")!.earned).toBe(true);
     expect(after.badges.find((b) => b.id === "first_steps")!.earned).toBe(true);
 
-    // a prepared (example) session earns nothing
     getDb().update(sessions).set({ prepared: true }).where(eq(sessions.id, s.session.id)).run();
     const prepared = gameState(60);
     expect(prepared.breakdown.answers).toBe(0);

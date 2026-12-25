@@ -31,7 +31,6 @@ function Ok({ ok }: { ok: boolean }) {
   );
 }
 
-/** Age band: adapts the profile test, the wording and the text size. */
 function AgeSetting() {
   const { t, tk } = useI18n();
   const { ageGroup, setAgeGroup } = useAudience();

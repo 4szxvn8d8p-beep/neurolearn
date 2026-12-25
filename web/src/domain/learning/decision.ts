@@ -1,19 +1,8 @@
-/**
- * Typed port of reference/decision.mts (unchanged reference kept in the repo root).
- * Pure functions: no database, browser or language model.
- * Parity with the reference is asserted in tests/unit/domain/decision.test.ts.
- */
-
 export const RULE_VERSION = "ref-2.0";
 
-/**
- * "audio" and "video" were added on 2026-12-25 (owner decision). The reference knows
- * the three base formats; every rule below treats all formats alike, so parity holds.
- */
 export const FORMATS = ["text", "diagram", "audio", "video", "practice"] as const;
 export type Format = (typeof FORMATS)[number];
 
-/** Formats that need no sound: the short profile test and runs from before audio and video. */
 export const BASE_FORMATS = ["text", "diagram", "practice"] as const satisfies readonly Format[];
 
 export const ACTIONS = ["retry_unaided", "contrast", "simplify", "switch_format", "transfer"] as const;
@@ -27,15 +16,12 @@ export type Round = {
   correct: number;
   total: number;
   stage: Stage;
-  /** wrong on first attempt AND confidence >= 4/5 */
   confidentError: boolean;
-  /** help before submitting, includes premature solution / evidence reveal */
   assisted: boolean;
 };
 
 export type Decision = { action: Action; stage: Stage; afterDays: number };
 
-/** Reason codes explain which rule fired. They map to i18n keys in the UI. */
 export type ReasonCode = "assisted" | "confident_error" | "below_half" | "below_80" | "at_least_80";
 
 export function isFormat(v: unknown): v is Format {
@@ -72,7 +58,6 @@ export function decide(r: Round): Decision {
   return { action, stage, afterDays: REVIEW_DAYS[stage] };
 }
 
-/** Which rule of the priority table fired (top to bottom, first match wins). */
 export function reasonFor(r: Round): ReasonCode {
   const score = r.correct / r.total;
   if (r.assisted) return "assisted";
@@ -86,17 +71,13 @@ export type Observation = {
   topic: string;
   level: string;
   format: Format;
-  /** the unique origin session the review belongs to */
   session: string;
-  /** share of correct answers in the review, 0..1 */
   retained: number;
-  /** one independent unassisted review per session, 24–48 h */
   eligible: boolean;
 };
 
 export type FormatMean = { format: Format; mean: number; n: number };
 
-/** Same algorithm as the reference, plus the per-format summary for display. */
 export function rankFormats(rows: Observation[], topic: string, level: string): FormatMean[] {
   const seen = new Set<string>();
   const groups = new Map<Format, number[]>();
@@ -131,7 +112,6 @@ export function preferred(rows: Observation[], topic: string, level: string): Fo
   return ranked[0].format;
 }
 
-/** For switch_format: propose another available format, preferring measured data. */
 export function alternativeFormat(current: Format, measuredBest: Format | null): Format {
   if (measuredBest && measuredBest !== current) return measuredBest;
   const order: Format[] = ["diagram", "practice", "text"];

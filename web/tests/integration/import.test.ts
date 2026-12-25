@@ -36,7 +36,6 @@ describe("PDF import (Auftrag 05)", () => {
     expect(d.pages[1].text).toContain("500 Metern");
     expect(d.pages[0].heading).toBe("Wanderkarte");
     expect(d.pages[1].heading).toBe("Übersichtskarte");
-    // stored under an internal id, outside public/
     const files = fs.readdirSync(path.join(env.dir, "uploads"));
     expect(files).toHaveLength(1);
     expect(files[0]).not.toContain("Massstab");

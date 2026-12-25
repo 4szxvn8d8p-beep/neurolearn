@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Setup: checks Node, creates data folders and .env.local, migrates the
- * databases and checks (without failing) whether Ollama and the model exist.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -22,7 +18,6 @@ if (!fs.existsSync(".env.local")) {
   ok(".env.local aus .env.example erstellt");
 } else ok(".env.local vorhanden");
 
-// GitHub Codespaces: allow exactly this codespace's forwarded address (port 3000)
 if (process.env.CODESPACES === "true" && process.env.CODESPACE_NAME && process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN) {
   const host = `${process.env.CODESPACE_NAME}-3000.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}`;
   const cur = fs.readFileSync(".env.local", "utf8");

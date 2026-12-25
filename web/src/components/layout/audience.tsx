@@ -1,12 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { isAgeGroup, testPlan, type AgeGroup, type TestPlan } from "@/domain/learning/age";
 
 type Ctx = {
-  /** null until chosen (or while loading) */
   ageGroup: AgeGroup | null;
-  /** test settings for the current band (standard settings while no band is chosen) */
   plan: TestPlan;
   setAgeGroup: (g: AgeGroup) => Promise<void>;
 };
@@ -14,13 +12,9 @@ type Ctx = {
 const AudienceContext = createContext<Ctx | null>(null);
 const STORAGE_KEY = "neurolearn.ageGroup";
 
-/**
- * Age band of the local profile. The server profile is the source of truth; the copy in
- * localStorage only avoids a flash of the wrong text size while the profile loads.
- * Sets data-age on <html> so CSS can adapt text size for the youngest band.
- */
 export function AudienceProvider({ children }: { children: ReactNode }) {
   const [ageGroup, setState] = useState<AgeGroup | null>(null);
+  const chosen = useRef(false);
 
   useEffect(() => {
     const stored = window.localStorage.getItem(STORAGE_KEY);
@@ -30,7 +24,7 @@ export function AudienceProvider({ children }: { children: ReactNode }) {
     fetch("/api/profile")
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { profile?: { ageGroup?: unknown } } | null) => {
-        if (cancelled || !d?.profile) return;
+        if (cancelled || chosen.current || !d?.profile) return;
         const g = isAgeGroup(d.profile.ageGroup) ? d.profile.ageGroup : null;
         setState(g);
         if (g) window.localStorage.setItem(STORAGE_KEY, g);
@@ -50,6 +44,7 @@ export function AudienceProvider({ children }: { children: ReactNode }) {
   const setAgeGroup = useCallback(async (g: AgeGroup) => {
     const res = await fetch("/api/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ ageGroup: g }) });
     if (!res.ok) throw new Error("save_failed");
+    chosen.current = true;
     setState(g);
     window.localStorage.setItem(STORAGE_KEY, g);
   }, []);

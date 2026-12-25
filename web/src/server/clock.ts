@@ -3,11 +3,6 @@ import { settings } from "./db/schema";
 import { eq } from "drizzle-orm";
 import { config } from "./config";
 
-/**
- * Server clock. In demo mode a visible offset ("Demo-Uhr") can simulate elapsed time.
- * Every session started under an offset is marked simulated and never qualifies
- * for the format comparison. Tests may inject a fixed clock.
- */
 let testNow: (() => number) | null = null;
 
 export function setTestClock(fn: (() => number) | null) {

@@ -1,11 +1,6 @@
 import { AIError, type AIProvider, type ChatMessage, type ModelStatus } from "./types";
 import { isLoopbackUrl } from "../config";
 
-/**
- * Local Ollama adapter. Checks the configured model via GET /api/tags and sends
- * POST /api/chat with stream=false and a JSON schema in `format`.
- * Only loopback endpoints are accepted: there is no cloud fallback.
- */
 export class OllamaProvider implements AIProvider {
   readonly kind = "ollama" as const;
   private cache: { at: number; status: ModelStatus } | null = null;

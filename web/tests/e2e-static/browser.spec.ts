@@ -1,12 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { setupArea } from "../e2e/helpers";
 
-/**
- * Browser version only (static export + service worker, `npm run test:e2e:static`).
- * The server checks of the normal suite that call the API directly (page.request)
- * are repeated here with fetch() from the page, because only the page's own
- * requests reach the service worker.
- */
 test.describe.configure({ mode: "serial" });
 
 async function api(page: Page, path: string, init?: { method?: string; body?: unknown }) {
@@ -21,7 +15,6 @@ async function api(page: Page, path: string, init?: { method?: string; body?: un
       try {
         json = await r.json();
       } catch {
-        /* no body */
       }
       return { status: r.status, json: json as Record<string, unknown> };
     },
@@ -42,7 +35,6 @@ test("data stays after reload and deep links open the right area", async ({ page
   const areaUrl = page.url();
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Bleibt gespeichert");
-  // a fresh tab on the deep link (served from the "_" shell by the service worker)
   const second = await page.context().newPage();
   await second.goto(areaUrl);
   await expect(second.getByRole("heading", { level: 1 })).toContainText("Bleibt gespeichert");

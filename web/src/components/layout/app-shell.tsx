@@ -70,7 +70,6 @@ function BottomNav({ path }: { path: string }) {
   );
 }
 
-/** usePathname is request data: it must sit inside <Suspense> under Cache Components. */
 function WithPath({ render }: { render: (path: string) => ReactNode }) {
   return <Suspense fallback={render("")}>{<PathReader render={render} />}</Suspense>;
 }
@@ -78,7 +77,6 @@ function PathReader({ render }: { render: (path: string) => ReactNode }) {
   return <>{render(usePathname())}</>;
 }
 
-/** Points can change on any page (upload, topics, finished units): refresh on navigation. */
 function GameRouteSync({ path }: { path: string }) {
   const { refresh } = useGame();
   useEffect(() => {

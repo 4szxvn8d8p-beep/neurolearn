@@ -31,8 +31,6 @@ export function Today() {
   const { plan } = useAudience();
   const router = useRouter();
   const { data, error, loading, reload, version } = useApi<DashboardData>("/api/dashboard");
-  // Next keeps visited pages alive in a hidden <Activity>; when shown again the
-  // data may be stale, so only data loaded after this (re)mount may redirect.
   const mountVersion = useRef<number | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const { start, busy } = useStartSession();
@@ -99,7 +97,6 @@ export function Today() {
     action: p.type === "next_step" ? tk(`${p.cards ? "cards.action" : "action"}.${p.action}`) : "",
   });
 
-  // why exactly this step: from the measured result, or the time since the last unit
   const reasonText = (cards: boolean, r: string) => tk(`${cards ? "cards.reason" : "reason"}.${r === "confident_error" ? "confident_error_short" : r}`);
   const primaryReason = p.type === "next_step" ? reasonText(p.cards, p.reason) : null;
 

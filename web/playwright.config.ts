@@ -1,14 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import { germanUi } from "./tests/e2e/german-ui";
 
-/**
- * E2E tests run against their own dev server: port 3100, data folder
- * data/e2e (deleted before every run), build folder .next-e2e and the
- * deterministic offline test model. Real user data is never touched.
- */
 const PORT = 3100;
 
-// the app starts in English; the German suite chooses German first, us.spec.ts tests the default
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: false,

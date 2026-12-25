@@ -22,14 +22,12 @@ export type Health = {
 
 const Ctx = createContext<{ health: Health | null; refresh: () => Promise<void> }>({ health: null, refresh: async () => {} });
 
-/** App-wide system status (model availability, demo mode, demo clock). */
 export function StatusProvider({ children }: { children: ReactNode }) {
   const [health, setHealth] = useState<Health | null>(null);
   const refresh = useCallback(async () => {
     try {
       setHealth(await api<Health>("/api/health"));
     } catch {
-      /* keep the last known state */
     }
   }, []);
   useEffect(() => {

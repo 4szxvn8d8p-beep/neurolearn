@@ -14,7 +14,6 @@ import { AreaFormDialog } from "./area-form";
 import type { AreaListItem } from "@/types/api";
 
 export const KIND_ICON = { subject: BookOpen, topic: Layers, exam: GraduationCap } as const;
-/** a friendly colour per area kind (fills only; text stays in ink) */
 const KIND_TONE = {
   subject: { band: "bg-brand", chip: "bg-brand-soft text-brand" },
   topic: { band: "bg-hint", chip: "bg-hint-soft text-hint" },

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computeGame, dayNumber, levelFor, weekRhythm, weekday, weekOf, xpForLevel, XP, type GameInput } from "@/domain/gamification";
 
 const DAY = 86_400_000;
-const NOW = Date.parse("2026-12-23T12:00:00Z"); // Wednesday
+const NOW = Date.parse("2026-12-23T12:00:00Z");
 const base: GameInput = {
   units: [],
   answers: 0,
@@ -60,7 +60,7 @@ describe("gamification", () => {
     expect(g.week.count).toBe(2);
     expect(g.week.days).toEqual([true, false, true, false, false, false, false]);
     expect(g.week.done).toBe(false);
-    const g2 = computeGame({ ...base, units: [unit(mon), unit(mon + 2 * DAY), unit(NOW)] }); // Mon, Wed(=today)
+    const g2 = computeGame({ ...base, units: [unit(mon), unit(mon + 2 * DAY), unit(NOW)] });
     expect(g2.week.count).toBe(2);
     const g3 = computeGame({ ...base, units: [unit(mon), unit(mon + DAY), unit(NOW)] });
     expect(g3.week).toMatchObject({ count: 3, done: true, weeksReached: 1, learnedToday: true });
@@ -68,13 +68,13 @@ describe("gamification", () => {
 
   it("missed weeks are not punished: reached weeks count in total, not in a row", () => {
     const week = (w: number) => [0, 1, 2].map((d) => dayNumber(NOW, 0) - w * 7 - 9 + d);
-    const days = new Set([...week(0), ...week(2), ...week(5), ...week(9)]); // with long gaps
+    const days = new Set([...week(0), ...week(2), ...week(5), ...week(9)]);
     const r = weekRhythm(days, dayNumber(NOW, 0));
     expect(r.weeksReached).toBe(4);
   });
 
   it("uses the learner's time zone for days", () => {
-    const lateEvening = Date.parse("2026-12-22T23:30:00Z"); // 00:30 on 23 Dec in Zurich (UTC+1)
+    const lateEvening = Date.parse("2026-12-22T23:30:00Z");
     expect(dayNumber(lateEvening, 60)).toBe(dayNumber(NOW, 60));
     expect(dayNumber(lateEvening, 0)).toBe(dayNumber(NOW, 0) - 1);
   });

@@ -18,10 +18,6 @@ function migrationsDir(): string {
   return dir;
 }
 
-/**
- * Opens (and migrates) the SQLite database for the configured data directory.
- * Foreign keys are enabled per connection; FTS5 is checked at start.
- */
 export function getDb(): DB {
   const cfg = config();
   if (g.__neurolearnDb && g.__neurolearnDb.file === cfg.dbFile) return g.__neurolearnDb.db;
@@ -54,7 +50,6 @@ function assertCapabilities(sqlite: Database.Database) {
   sqlite.prepare("SELECT count(*) FROM chunks_fts").get();
 }
 
-/** Imports interrupted by a crash or restart are marked failed; temp files are removed. */
 function cleanupStalledImports(sqlite: Database.Database, tmpDir: string) {
   sqlite
     .prepare("UPDATE documents SET state = 'failed', error_code = 'interrupted' WHERE state IN ('received','extracting')")
@@ -63,7 +58,6 @@ function cleanupStalledImports(sqlite: Database.Database, tmpDir: string) {
     try {
       fs.rmSync(path.join(tmpDir, f), { force: true, recursive: true });
     } catch {
-      /* ignore */
     }
   }
 }

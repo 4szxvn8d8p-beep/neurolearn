@@ -14,10 +14,8 @@ import { Mascot } from "@/components/mascot/mascot";
 const TourContext = createContext<{ start: () => void }>({ start: () => {} });
 export const useTour = () => useContext(TourContext);
 
-/** Loading pages may need a moment before the element of a step exists. */
 const FIND_MS = 4000;
 
-/** The same mark can exist twice (desktop and phone navigation, hidden visited pages): take the visible one. */
 function findTarget(name: string): HTMLElement | null {
   for (const el of document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`)) {
     const r = el.getBoundingClientRect();
@@ -33,7 +31,6 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ start: () => setStep(0) }), []);
   const close = useCallback(() => {
     setStep(null);
-    // finished or skipped: it is not offered again, the settings can restart it
     void api("/api/profile", { method: "PATCH", json: { tourSeen: true } })
       .then(() => window.dispatchEvent(new Event("neurolearn:refresh")))
       .catch(() => {});
@@ -46,10 +43,6 @@ export function TourProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * A modal <dialog> over the whole window: the page behind is inert, Escape ends the tour.
- * The highlighted element shows through a gap in the dimmed layer.
- */
 function TourOverlay({ index, setIndex, onClose }: { index: number; setIndex: (n: number) => void; onClose: () => void }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -69,7 +62,6 @@ function TourOverlay({ index, setIndex, onClose }: { index: number; setIndex: (n
     const d = dialog.current;
     const opener = document.activeElement as HTMLElement | null;
     if (d && !d.open) d.showModal();
-    // badge messages would lie across the highlighted element (globals.css)
     document.documentElement.dataset.tourOpen = "1";
     return () => {
       delete document.documentElement.dataset.tourOpen;
@@ -82,7 +74,6 @@ function TourOverlay({ index, setIndex, onClose }: { index: number; setIndex: (n
     if (!onPage) router.push(step.page);
   }, [onPage, router, step.page]);
 
-  // look for the element of this step, then follow it while the page moves
   useEffect(() => {
     if (!onPage) return;
     let raf = 0;
@@ -92,7 +83,6 @@ function TourOverlay({ index, setIndex, onClose }: { index: number; setIndex: (n
     const follow = () => {
       if (step.target && !el?.isConnected) {
         el = findTarget(step.target);
-        // on phones to the top (below the header), so the card fits underneath
         const phone = window.innerWidth < 640;
         if (el) el.style.scrollMarginTop = "96px";
         el?.scrollIntoView({ block: phone ? "start" : "center", behavior: "instant" });
@@ -121,7 +111,6 @@ function TourOverlay({ index, setIndex, onClose }: { index: number; setIndex: (n
   }, [ready, box, index]);
 
   useEffect(() => {
-    // only a visible heading can take the focus
     if (shown) heading.current?.focus({ preventScroll: true });
   }, [shown, index]);
 
@@ -211,7 +200,6 @@ function TourOverlay({ index, setIndex, onClose }: { index: number; setIndex: (n
   );
 }
 
-/** Offer on "Today" until the tour was taken or declined once. */
 export function TourOffer({ onDeclined }: { onDeclined: () => void }) {
   const { t } = useI18n();
   const { start } = useTour();

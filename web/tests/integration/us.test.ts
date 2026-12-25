@@ -37,7 +37,6 @@ describe("US worksheet", () => {
     const overview = await ask(a.id, "How many inches is 8 miles on the overview map?");
     expect(overview).toMatchObject({ calculation: { result: { value: 4, unit: "in" } } });
     expect(overview.evidence[0].pageNo).toBe(2);
-    // metric questions stay possible, two maps without a name need a follow-up question
     expect((await ask(a.id, "How far is 4 cm on the trail map?")).calculation?.result).toEqual({ value: 960, unit: "m" });
     expect((await ask(a.id, "How far is 4 inches?")).status).toBe("clarify");
   });

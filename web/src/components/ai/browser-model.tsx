@@ -4,12 +4,10 @@ import { useEffect, useSyncExternalStore } from "react";
 import { getServerState, getState, startHost, stopHost, subscribe, type HostState } from "@/lib/webllm/host";
 import { useStatus, type Health } from "@/components/layout/status";
 
-/** Live state of the browser model in this tab (phase, download progress). */
 export function useBrowserModel() {
   return useSyncExternalStore(subscribe, getState, getServerState);
 }
 
-/** Model state for display: in the hosting tab the local state is fresher than the last server poll. */
 export function effectiveModelState(model: Health["model"], local: HostState): { state: Health["model"]["state"]; progress: number } {
   if (model.provider !== "browser") return { state: model.state, progress: model.progress ?? 0 };
   switch (local.phase) {
@@ -28,10 +26,6 @@ export function effectiveModelState(model: Health["model"], local: HostState): {
   }
 }
 
-/**
- * Starts or stops the browser model host when the chosen provider changes, and
- * refreshes the server status when the local phase changes. Renders nothing.
- */
 export function BrowserModelHost() {
   const { health, refresh } = useStatus();
   const provider = health?.model.provider;
@@ -42,7 +36,6 @@ export function BrowserModelHost() {
   }, [provider]);
   useEffect(() => {
     if (provider !== "browser" || phase === "off") return;
-    // the host reports the new phase with its next poll; then ask the server again
     const id = setTimeout(() => void refresh(), 1200);
     return () => clearTimeout(id);
   }, [phase, provider, refresh]);

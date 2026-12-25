@@ -1,11 +1,3 @@
-/**
- * Backup of the browser version: one file with the SQLite image and the uploaded PDFs.
- *
- * Layout: magic line, 4 bytes header length (big endian), JSON header with the file
- * list, then the file contents one after the other. A backup is untrusted input: paths
- * are limited to the database and the upload folder, sizes must add up and the
- * database must be intact before anything is replaced.
- */
 import { config } from "@/server/config";
 import { closeDb, getDb } from "@/server/db/client";
 import { MIGRATIONS } from "./migrations.generated";
@@ -16,7 +8,6 @@ const MAGIC = new TextEncoder().encode("NEUROLEARN-BACKUP-1\n");
 
 export type BackupFile = { path: string; bytes: Uint8Array };
 
-/** "db" or "uploads/<id>.pdf": independent of the data folder. */
 const NAME = /^(db|uploads\/[a-f0-9-]{36}\.pdf)$/;
 
 export function packBackup(files: BackupFile[]): Uint8Array {
@@ -34,7 +25,6 @@ export function packBackup(files: BackupFile[]): Uint8Array {
   return out;
 }
 
-/** null = not a complete NeuroLearn backup. */
 export function unpackBackup(data: Uint8Array): BackupFile[] | null {
   if (data.length < MAGIC.length + 4 || MAGIC.some((b, i) => data[i] !== b)) return null;
   const headerLength = new DataView(data.buffer, data.byteOffset).getUint32(MAGIC.length);
@@ -69,7 +59,6 @@ export function exportBackup(): Uint8Array {
   );
 }
 
-/** Opens the image on its own and checks it: intact, a NeuroLearn database, not from a newer version. */
 function databaseOk(bytes: Uint8Array): boolean {
   const probe = `${config().tmpDir}/restore-check.sqlite`;
   let db: Database | null = null;
@@ -90,7 +79,6 @@ function databaseOk(bytes: Uint8Array): boolean {
   }
 }
 
-/** Replaces all data with the backup. Returns a function that brings the old data back, null if the file is not usable. */
 export function restoreBackup(data: Uint8Array): (() => void) | null {
   const files = unpackBackup(data);
   if (!files || !databaseOk(files.find((f) => f.path === "db")!.bytes)) return null;
@@ -103,7 +91,7 @@ export function restoreBackup(data: Uint8Array): (() => void) | null {
   };
   swap(files.map((f) => ({ path: f.path === "db" ? dbFile : `${uploadDir}/${f.path.slice("uploads/".length)}`, bytes: f.bytes })));
   try {
-    getDb(); // applies missing migrations of an older backup
+    getDb();
   } catch {
     swap(before);
     return null;

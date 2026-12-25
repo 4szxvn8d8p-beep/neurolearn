@@ -7,14 +7,8 @@ import { paramsFromPath } from "@/lib/route-params";
 
 type State = "starting" | "ready" | "unsupported" | "failed";
 
-/**
- * Browser version only (GitHub Pages): starts the service worker that answers /api
- * and shows the app once it controls this page. On the local server this renders
- * its children directly.
- */
 export function BrowserGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(() => (IS_STATIC ? "starting" : "ready"));
-  // same start language as the app: the saved choice, otherwise English (also when prerendering)
   const locale = useSyncExternalStore<Locale>(noSubscribe, savedLocale, () => DEFAULT_LOCALE);
 
   useEffect(() => {
@@ -54,18 +48,12 @@ function savedLocale(): Locale {
   return isLocale(saved) ? saved : DEFAULT_LOCALE;
 }
 
-/**
- * Makes sure the service worker controls this page. On the first visit it is
- * installed and claims the page; only a deep link (which the host answered with
- * its 404 page) is reloaded so the worker can serve the right page.
- */
 async function start(): Promise<State> {
   if (!("serviceWorker" in navigator) || !("indexedDB" in window)) return "unsupported";
   const sw = navigator.serviceWorker;
   if (sw.controller) return "ready";
   const claimed = new Promise<void>((resolve) => sw.addEventListener("controllerchange", () => resolve(), { once: true }));
   const registration = await sw.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` });
-  // after a forced reload the worker is already active but does not control this page: ask it to
   registration.active?.postMessage("claim");
   if (!(await within(claimed, START_TIMEOUT_MS))) return "failed";
   if (Object.keys(paramsFromPath(window.location.pathname)).length > 0) {
@@ -75,7 +63,6 @@ async function start(): Promise<State> {
   return "ready";
 }
 
-/** Generous for slow connections (the worker is about 1 MB compressed), but never endless. */
 const START_TIMEOUT_MS = 60_000;
 
 function within(p: Promise<void>, ms: number): Promise<boolean> {

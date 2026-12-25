@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-/**
- * Creates the US example worksheet fixtures/Map-Scale.pdf (inches, feet, miles) with
- * the Playwright browser. Only needed when the worksheet text changes.
- *   node scripts/make-map-scale-pdf.mjs
- */
 import path from "node:path";
 import { chromium } from "@playwright/test";
 

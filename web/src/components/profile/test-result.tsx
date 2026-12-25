@@ -18,11 +18,6 @@ import { NeoExplainer } from "./neo-explainer";
 import { ResultPodium } from "./result-podium";
 import { MythVisual, WhyVisual } from "./result-visuals";
 
-/**
- * Result page right after the profile test, mostly visual: a 3D podium of the
- * measured hits, why the leading format might suit the learner (as pictures), and
- * why this is not a fixed "learning type". Neo's full story is one click away.
- */
 export function TestResult() {
   const { t, tk, num } = useI18n();
   const { data, error, loading, reload } = useApi<ProfileView>("/api/profile");
@@ -57,7 +52,6 @@ export function TestResult() {
     }
   })();
 
-  // headline with the highlighted way ("Sehen") inside the sentence
   const [before, after] = t("test.result.visual.headline", { way: "\u0000" }).split("\u0000");
 
   return (

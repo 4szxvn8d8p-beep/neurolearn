@@ -86,12 +86,10 @@ describe("Neo chat", () => {
     const ok = await say(q, `/areas/${area.id}`);
     expect(ok.kind).toBe("course");
     expect(ok.evidence[0]).toMatchObject({ pageNo: 1, quote });
-    // an invented quote is not shown as fact
     setFakeResponder(() => JSON.stringify({ thinking: "x", kind: "course", answer: "Erfunden.", evidence: [{ chunkId: 999999, quote: "Gibt es nicht." }] }));
     const bad = await say(q, `/areas/${area.id}`);
     expect(bad.kind).toBe("missing");
     expect(bad.text).toBeUndefined();
-    // course without evidence is missing as well
     setFakeResponder(() => JSON.stringify({ thinking: "x", kind: "course", answer: "Weiss ich so.", evidence: [] }));
     expect((await say("Was ist die Hauptstadt von Peru?")).kind).toBe("missing");
   });

@@ -23,7 +23,6 @@ beforeEach(() => {
   setTestClock(() => clock);
 });
 
-/** Answers all questions; `wrong` maps position → confidence of a wrong answer. */
 function playRound(sessionId: string, wrong: Record<number, number | null> = {}) {
   const view = getSessionView(sessionId);
   let last: ReturnType<typeof submitAttempt> | null = null;
@@ -49,7 +48,6 @@ describe("learning round (Auftrag 09)", () => {
     const json = JSON.stringify(view);
     expect(json).not.toMatch(/"answer"|"optionId"|"pairs"|"steps"|"quote"|misconception/);
     expect(view.facts).toMatchObject({ denominator: 25000, map: { unit: "cm", per: 250, ground: "m" }, source: { pageNo: 1 } });
-    // the reference to the source is shown, the quote only after the answer
     expect(view.questions[0]).toMatchObject({ source: { documentName: "Massstab.pdf", pageNo: 1 } });
   });
 
@@ -73,7 +71,6 @@ describe("learning round (Auftrag 09)", () => {
     const round = playRound(view.session.id);
     expect(round.assisted).toBe(true);
     expect(round.nextAction).toBe("retry_unaided");
-    // follow-up offers a new task without help
     const next = createSession(topic.id, { kind: "now", variant: round.nextVariant, previousId: view.session.id });
     expect(next.session.helpAllowed).toBe(false);
     expect(next.questions[0].id).not.toBe(view.questions[0].id);
@@ -89,7 +86,6 @@ describe("learning round (Auftrag 09)", () => {
     expect(r2).toMatchObject({ nextAction: "contrast", reason: "confident_error", stage: 0 });
     expect(Date.parse(r1.dueAt) - Date.parse("2026-12-22T15:00:00Z")).toBeGreaterThan(23 * H);
     expect(Date.parse(r2.dueAt) - clock).toBe(24 * H);
-    // the contrast details name the chosen wrong value and the correct one
     expect(r2.confidentErrors[0]).toMatchObject({ position: 1, confidence: 5 });
     expect(r2.confidentErrors[0].misconception).toBeTruthy();
   });
@@ -160,7 +156,6 @@ describe("reviews (Auftrag 10, T07, T08)", () => {
     expect(after).toHaveLength(1);
     expect(after[0].overrideAt).toBe(target);
     expect(after[0].effectiveDueAt).toBe(target);
-    // the manual date stays until the next completion
     clock += 4 * 24 * H;
     playRound(createSession(topic.id, { kind: "review" }).session.id);
     expect(listReviews()[0].overrideAt).toBeNull();
@@ -175,7 +170,6 @@ describe("reviews (Auftrag 10, T07, T08)", () => {
     expect(obs).toHaveLength(1);
     expect(obs[0]).toMatchObject({ eligible: true, reason: "ok", format: "diagram", retained: 1 });
 
-    // second origin, this time with simulated time (demo clock)
     playRound(createSession(topic.id, { kind: "now", format: "text" }).session.id);
     const { setClockOffset } = await import("@/server/clock");
     process.env.NEUROLEARN_MODE = "demo";

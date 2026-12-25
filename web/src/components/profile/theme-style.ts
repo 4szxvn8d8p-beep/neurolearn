@@ -1,7 +1,6 @@
 import { Footprints, Gem, Package, Rocket, Zap, type LucideIcon } from "lucide-react";
 import type { Theme } from "@/domain/learning/networks";
 
-/** Look of each learning world: flat colours only. */
 export const THEME_STYLE: Record<Theme, { Icon: LucideIcon; line: string; soft: string; chip: string; ink: string; sky: string; ground: string }> = {
   trail: { Icon: Footprints, line: "#07685A", soft: "bg-hint-soft", chip: "bg-hint text-white", ink: "text-hint-ink", sky: "#e6f2fb", ground: "#cde9dc" },
   parcel: { Icon: Package, line: "#C26A1B", soft: "bg-warm-soft", chip: "bg-[#c26a1b] text-white", ink: "text-warm", sky: "#fdf3e7", ground: "#f2dcc2" },

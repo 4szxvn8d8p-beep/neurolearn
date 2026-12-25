@@ -1,13 +1,3 @@
-/**
- * NeuroLearn browser version: the service worker plays the local server.
- *
- * GitHub Pages only serves static files, so /api/* is answered here by the very
- * same route handlers and services as on the Node server (bundled by
- * scripts/build-sw.mjs with small shims for better-sqlite3, fs, path, crypto).
- * The server rules stay intact: prompts are built and replies validated here,
- * the page only renders and runs the WebLLM model over /api/ai/bridge.
- * Data lives in this browser only (IndexedDB), nothing is sent anywhere.
- */
 /// <reference lib="webworker" />
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 import * as pdfWorker from "pdfjs-dist/legacy/build/pdf.worker.mjs";
@@ -19,15 +9,13 @@ import { MIGRATIONS } from "./migrations.generated";
 
 declare const self: ServiceWorkerGlobalScope;
 
-// PDF.js runs its parser in-process here (no nested workers in a service worker).
 (globalThis as unknown as { pdfjsWorker: unknown }).pdfjsWorker = pdfWorker;
 
 const scope = new URL(self.registration.scope);
-const BASE = scope.pathname.replace(/\/$/, ""); // e.g. "/neurolearn"
+const BASE = scope.pathname.replace(/\/$/, "");
 
 process.env.ALLOWED_HOSTS = self.location.hostname;
 
-/** Runs an async setup once; a failed attempt can be repeated. */
 function once(fn: () => Promise<void>): () => Promise<void> {
   let p: Promise<void> | null = null;
   return () => {
@@ -39,7 +27,6 @@ function once(fn: () => Promise<void>): () => Promise<void> {
   };
 }
 
-/** SQLite and the bundled files. No learner data, so it may run while an older version is still active. */
 const loadEngine = once(async () => {
   const s = await (sqlite3InitModule as unknown as (o: object) => ReturnType<typeof sqlite3InitModule>)({
     locateFile: (f: string) => new URL(f, scope).href,
@@ -50,11 +37,6 @@ const loadEngine = once(async () => {
   for (const [name, content] of Object.entries(MIGRATIONS)) seedReadOnly(`/app/drizzle/migrations/${name}`, content);
 });
 
-/**
- * The learner's data is read with the first request, i.e. after activation. During
- * "install" the previous version may still be saving; reading then would bring back
- * an outdated copy and overwrite newer results.
- */
 const init = once(async () => {
   await loadEngine();
   await loadPersisted();
@@ -68,16 +50,10 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(self.clients.claim());
 });
 
-// After a forced reload (Shift + reload) the page is not controlled although the worker runs.
 self.addEventListener("message", (e) => {
   if (e.data === "claim") e.waitUntil(self.clients.claim());
 });
 
-/**
- * Maps a page request onto the exported files: dynamic pages exist once as a shell
- * with id "_" (also their .txt payloads), and navigations go straight to the
- * .html file, independent of how the host resolves extensionless paths.
- */
 function staticTarget(pathname: string, navigate: boolean): string | null {
   if (pathname !== BASE && !pathname.startsWith(BASE + "/")) return null;
   const rel = pathname.slice(BASE.length) || "/";
@@ -119,7 +95,6 @@ self.addEventListener("fetch", (event) => {
   }
   const { method, mode } = event.request;
   if (method !== "GET" && method !== "HEAD") return;
-  // Next also probes pages with HEAD before prefetching them: treat those like navigations
   const target = staticTarget(url.pathname, mode === "navigate" || method === "HEAD");
   if (target) {
     const headers = new Headers(event.request.headers);
@@ -129,7 +104,6 @@ self.addEventListener("fetch", (event) => {
 
 let saving: Promise<boolean> = Promise.resolve(true);
 
-/** Saves everything that changed (one save at a time). false = not saved; the next call tries again. */
 function save(): Promise<boolean> {
   saving = saving.then(async () => {
     try {
@@ -144,7 +118,6 @@ function save(): Promise<boolean> {
   return saving;
 }
 
-/** The page shows a warning as long as changes exist only in memory. */
 function withSaveState(res: Response, saved: boolean): Response {
   if (saved) return res;
   const headers = new Headers(res.headers);
@@ -152,7 +125,6 @@ function withSaveState(res: Response, saved: boolean): Response {
   return new Response(res.body, { status: res.status, headers });
 }
 
-/** Browser version only: the learner's data as one file (there is no data folder to copy). */
 async function handleBackup(req: Request): Promise<Response> {
   if (req.method === "GET") {
     await save();
@@ -189,7 +161,6 @@ async function handleApi(original: Request, path: string, url: URL): Promise<Res
     params: Promise.resolve(match.params),
   })) as Response;
 
-  // Save after every request that changed something (cheap when nothing did).
   return withSaveState(res, await save());
 }
 

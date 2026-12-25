@@ -75,7 +75,6 @@ function BrowserPanel() {
   );
 }
 
-/** Settings: which local model answers, and its state. */
 export function ModelSettings() {
   const { t, tk } = useI18n();
   const toast = useToast();

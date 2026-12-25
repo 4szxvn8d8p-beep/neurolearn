@@ -1,25 +1,17 @@
-/**
- * Decorative page background: a soft dot grid plus a few large flat shapes in
- * the accent colours. Purely visual (aria-hidden, no pointer events); the shapes
- * drift slowly and stand still under prefers-reduced-motion.
- */
 export function Backdrop() {
   return (
     <div aria-hidden className="backdrop-layer pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <div className="backdrop-dots absolute inset-0" />
-      {/* top left: big sun circle with a ring */}
       <svg className="backdrop-shape backdrop-drift-a absolute -left-24 top-24 w-[22rem] max-md:w-56" viewBox="0 0 200 200">
         <circle cx="100" cy="100" r="80" fill="var(--color-sun-soft)" />
         <circle cx="100" cy="100" r="96" fill="none" stroke="var(--color-sun)" strokeOpacity="0.35" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" />
       </svg>
-      {/* right: grape blob */}
       <svg className="backdrop-shape backdrop-drift-b absolute -right-28 top-[38%] w-[26rem] max-md:w-64" viewBox="0 0 200 200">
         <path
           fill="var(--color-grape-soft)"
           d="M156 46c22 22 30 58 16 86s-50 50-86 48-62-26-70-58 8-66 34-82 84-16 106 6Z"
         />
       </svg>
-      {/* bottom left: hint-coloured squiggle */}
       <svg className="backdrop-shape backdrop-drift-c absolute bottom-16 left-[6%] w-56 max-md:w-36" viewBox="0 0 220 60">
         <path
           d="M6 30c18-24 36-24 54 0s36 24 54 0 36-24 54 0 30 20 46 6"
@@ -30,7 +22,6 @@ export function Backdrop() {
           strokeLinecap="round"
         />
       </svg>
-      {/* scattered small shapes */}
       <svg className="backdrop-shape backdrop-drift-b absolute left-[3%] top-[58%] w-10 max-md:hidden" viewBox="0 0 40 40">
         <path d="M20 4v32M4 20h32" stroke="var(--color-coral)" strokeOpacity="0.45" strokeWidth="7" strokeLinecap="round" />
       </svg>
@@ -47,7 +38,6 @@ export function Backdrop() {
   );
 }
 
-/** Flat wave that hangs below the dark header bar. */
 export function HeaderWave() {
   return (
     <svg aria-hidden className="pointer-events-none absolute inset-x-0 top-full h-3 w-full text-ink" viewBox="0 0 1200 12" preserveAspectRatio="none">

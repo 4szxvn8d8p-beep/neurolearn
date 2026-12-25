@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 
 const FORMAT_PARAMS = new Set(["format", "preferred"]);
 
-/** Turns one explanation step into text: format ids become their names, lists are joined. */
 function useStepText() {
   const { t, tk } = useI18n();
   const fmt = (v: ExplainParam) => tk(`format.${String(v)}`);
@@ -34,7 +33,6 @@ function Bubble({ children, className }: { children: ReactNode; className?: stri
   );
 }
 
-/** Neo tells the learner, step by step, how the start format came about and why. */
 export function NeoExplainer({ steps }: { steps: ExplainStep[] }) {
   const { t } = useI18n();
   const text = useStepText();

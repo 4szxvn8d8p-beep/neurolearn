@@ -2,21 +2,12 @@ import type { Format } from "./decision";
 import type { StartSuggestion } from "./start-format";
 import type { TestSummary } from "./test-summary";
 
-/**
- * Neo's explanation of the profile test result, step by step. Pure: it only picks
- * which message to show and with which numbers; the wording lives in i18n
- * (test.explain.*). Every step is based on measured values or on the stated
- * preference, and the explanation always ends with the uncertainty and the reason
- * why this is not a fixed "learning type".
- */
 export type NeoMood = "wave" | "think" | "happy" | "cheer";
 
-/** hits per format, shown as "Text 3, Sketch 4" */
 export type FormatScore = { format: Format; correct: number };
 export type ExplainParam = string | number | Format | Format[] | FormatScore[];
 
 export type ExplainStep = {
-  /** i18n key below test.explain */
   key: string;
   params: Record<string, ExplainParam>;
   mood: NeoMood;
@@ -31,7 +22,6 @@ export function explainResult(input: {
   preference: Format | null;
 }): ExplainStep[] {
   const { summary, startFormat: f, preference } = input;
-  // a decision basis that names a format needs one; otherwise explain the open case
   const basis: Basis = (input.basis === "most_hits" || input.basis === "tie_preference") && !f ? "open_tie" : input.basis;
   const steps: ExplainStep[] = [];
   const by = (format: Format) => summary.formats.find((x) => x.format === format)!;

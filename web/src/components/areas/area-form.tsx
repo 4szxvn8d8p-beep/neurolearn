@@ -25,7 +25,6 @@ type Values = z.infer<typeof Schema>;
 
 const toDate = (ms: number | null | undefined) => (ms ? new Date(ms).toISOString().slice(0, 10) : "");
 
-/** Create or edit a learning area. Validated in the browser and again on the server. */
 export function AreaFormDialog({ open, onClose, onSaved, area }: { open: boolean; onClose: () => void; onSaved: (id: string) => void; area?: Pick<AreaListItem, "id" | "title" | "kind" | "description" | "examAt" | "examType"> | null }) {
   const { t, tk, list } = useI18n();
   const { ageGroup } = useAudience();

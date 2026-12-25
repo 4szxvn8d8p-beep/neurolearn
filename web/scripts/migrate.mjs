@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/** Applies the versioned Drizzle migrations to the app (and, with --demo, the demo) database. */
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";

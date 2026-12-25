@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** Answers the visible trial question and waits until the next one (or another step) is shown. */
 async function answer(page: Page) {
   const q = page.getByTestId("trial-question");
   const key = await q.getAttribute("data-key");
@@ -22,7 +21,6 @@ test("T01: profile test with intro, three worlds, brain breaks, distraction, rec
       await page.getByTestId("brain-next").click();
     }
     await expect(page.getByText(`Experiment ${exp + 1} von 3`)).toBeVisible();
-    // pause stops the timer
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByText("Pausiert.")).toBeVisible();
     await page.getByRole("button", { name: "Weiter" }).click();
@@ -39,8 +37,6 @@ test("T01: profile test with intro, three worlds, brain breaks, distraction, rec
   await page.getByTestId("finish-test").click();
   await expect(page.getByTestId("test-result")).toBeVisible();
   await expect(page.getByText("Geschafft!")).toBeVisible();
-  // Neo explains the result step by step
-  // visual result: 3D podium, why-pictures, myth check; Neo's story opens on request
   await expect(page.getByTestId("result-podium")).toBeVisible();
   await expect(page.getByTestId("myth-visual")).toBeVisible();
   await page.getByTestId("neo-more").click();
@@ -75,10 +71,8 @@ test("age band junior: simpler wording, larger text, shorter test with three opt
   await expect(page.getByText("Frage 1 von 3")).toBeVisible();
   const q = page.getByTestId("trial-question");
   await expect(q.locator("fieldset").first().locator("label")).toHaveCount(3);
-  // the optional confidence scale shows faces, still with an accessible value
   await expect(page.getByText("1 – geraten")).toBeAttached();
 
-  // back to the standard band for any later test
   await page.goto("/settings");
   await page.getByRole("radio", { name: "Middle School" }).click();
   await expect(page.getByText("Schulstufe gespeichert.")).toBeVisible();

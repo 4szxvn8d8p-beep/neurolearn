@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/**
- * Deletes ONLY the separate demo data set (web/data/demo). The demo is seeded
- * again automatically on the next start with "npm run demo".
- */
 import fs from "node:fs";
 import path from "node:path";
 

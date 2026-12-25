@@ -17,7 +17,6 @@ export type Calculation = {
   input: Quantity;
   result: Quantity;
   denominator: number;
-  /** the conversion used: one map unit stands for `per` ground units */
   mapUnit: "cm" | "in";
   per: number;
   ground: Unit;
@@ -90,7 +89,6 @@ function topicChunkIds(areaId: string, topicId: string): number[] {
   return db.select({ id: topicSources.chunkId }).from(topicSources).where(eq(topicSources.topicId, topicId)).all().map((r) => r.id);
 }
 
-/** Using the coach on an unanswered question counts as help before the attempt. */
 function markCoachHelp(areaId: string, questionId: string): boolean {
   const db = getDb();
   const q = db.select().from(questions).where(eq(questions.id, questionId)).get();
@@ -130,7 +128,6 @@ export function scaleSentence(body: string, f: ScaleFacts): string {
   );
 }
 
-/** Converts in the unit system of the question; the scale itself has no unit. */
 function calculate(qty: Quantity, f: ScaleFacts): Calculation {
   const denominator = f.denominator;
   if (qty.unit === "in" || qty.unit === "ft" || qty.unit === "mi") {
@@ -149,7 +146,6 @@ function calculate(qty: Quantity, f: ScaleFacts): Calculation {
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-/** Deterministic, verified calculation for map-distance questions. */
 function scaleAnswer(question: string, hits: Hit[], model: ModelStatus): CoachAnswer | null {
   const qty = parseDistanceQuestion(question);
   if (!qty) return null;
@@ -157,7 +153,6 @@ function scaleAnswer(question: string, hits: Hit[], model: ModelStatus): CoachAn
     .map((h) => ({ hit: h, facts: parseScaleFacts(h.body).facts }))
     .filter((c): c is { hit: Hit; facts: ScaleFacts } => !!c.facts);
   if (!candidates.length) return null;
-  // a map named in the question (e.g. "Wanderkarte") narrows the candidates
   const terms = fold(question)
     .split(/[^\p{L}\p{N}]+/u)
     .filter((t) => t.length >= 5);
@@ -211,12 +206,6 @@ function noticeFor(code: AIError["code"]): CoachAnswer["notice"] {
   }
 }
 
-/**
- * Coach pipeline (spec page 9): limit the selection to the active area, search,
- * hand at most five passages to the local model, validate with Zod, verify IDs
- * and quotes, show only supported content. Without a model the coach still shows
- * literal passages from the search and computes map scales with the verified template.
- */
 export async function askCoach(input: CoachInput): Promise<CoachAnswer> {
   getArea(input.areaId);
   const provider = getProvider();
@@ -231,7 +220,6 @@ export async function askCoach(input: CoachInput): Promise<CoachAnswer> {
     if (!d || d.areaId !== input.areaId) throw new AppError("chunk_not_in_area", 409);
     chunkIds = chunkIds ? chunkIds.filter((id) => id === input.chunkId) : [input.chunkId];
   }
-  // distance questions ("4 cm") contain no searchable word: add the scale vocabulary
   const searchText = parseDistanceQuestion(input.question) ? `${input.question} Massstab Zentimeter inch` : input.question;
   const hits = retrieveContext({ areaId: input.areaId, question: searchText, documentIds: input.documentIds, chunkIds });
   const base = { model, assistedMarked } as const;
@@ -277,7 +265,6 @@ function offlineAnswer(input: CoachInput, hits: Hit[], base: Pick<CoachAnswer, "
   return { status: "excerpts", source: "search", evidence: excerpts(input.question, hits), ...base };
 }
 
-/** Used by the area page: which chunk ids belong to topics (for display). */
 export function topicIdsForChunks(chunkIdList: number[]) {
   if (!chunkIdList.length) return [];
   return getDb().select().from(topicSources).where(inArray(topicSources.chunkId, chunkIdList)).all();

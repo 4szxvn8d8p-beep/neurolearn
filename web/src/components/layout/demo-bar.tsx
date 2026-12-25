@@ -8,7 +8,6 @@ import { api } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
 import { useStatus } from "./status";
 
-/** Visible marker for the separate demo data set and the simulated demo clock. */
 export function DemoBar() {
   const { t } = useI18n();
   const { health, refresh } = useStatus();

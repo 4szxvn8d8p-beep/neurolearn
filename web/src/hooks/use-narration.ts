@@ -2,10 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/**
- * Plays one recording and reports the time for the progress bar and the video.
- * `blocked` = the test is paused: playback stops and cannot start.
- */
 export function useNarration(src: string, blocked: boolean) {
   const ref = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -36,7 +32,6 @@ export function useNarration(src: string, blocked: boolean) {
     };
   }, [src]);
 
-  // smooth time only while playing
   useEffect(() => {
     if (!playing) return;
     let id = 0;
@@ -53,7 +48,6 @@ export function useNarration(src: string, blocked: boolean) {
   }, [blocked]);
 
   const play = useCallback(() => {
-    // a rejected play() (pause pressed at once) is not an error; loading errors come as an event
     void ref.current?.play().catch(() => {});
   }, []);
   const toggle = useCallback(() => {

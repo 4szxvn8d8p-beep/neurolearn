@@ -17,7 +17,6 @@ describe("recordings of the profile test", () => {
         const c = AUDIO_CUES[id][l];
         expect(c).toHaveLength(6);
         expect([...c].sort((a, b) => a - b)).toEqual(c);
-        // the captions split the text into the two spoken sentences
         expect(translate(l, `network.${id}`).split(/(?<=\.)\s+/)).toHaveLength(2);
       }
   });

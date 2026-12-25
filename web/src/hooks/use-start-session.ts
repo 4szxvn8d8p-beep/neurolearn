@@ -9,7 +9,6 @@ import type { SessionView } from "@/types/api";
 
 type Opts = { kind?: "now" | "review"; format?: string; variant?: string; previousId?: string };
 
-/** Starts a session on the server and opens it. */
 export function useStartSession() {
   const router = useRouter();
   const toast = useToast();

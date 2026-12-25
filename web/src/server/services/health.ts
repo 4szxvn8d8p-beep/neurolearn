@@ -3,7 +3,6 @@ import { healthCheck } from "../db/client";
 import { getProvider } from "../ai";
 import { isSimulated, clockOffsetMs } from "../clock";
 
-/** GET /health: database, search index, model and mode. No local paths are returned. */
 export async function health() {
   const cfg = config();
   const db = healthCheck();

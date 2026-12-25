@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 import { pageOf, type NeoPage } from "@/domain/neo/intent";
 import { Mascot } from "./mascot";
 
-/** kept for existing imports */
 export const tipPage = pageOf;
 
 type Evidence = { chunkId: number; quote: string; documentId: string; documentName: string; pageNo: number };
@@ -40,12 +39,6 @@ function actionFor(page: NeoPage, path: string): { href: string; key: string } |
 
 let nextId = 1;
 
-/**
- * Neo, bottom right: a chat window. The first message is a tip for the current
- * page (plain text, no model). Learner messages go to /api/neo/chat, where the
- * server decides what Neo may say; without a model Neo still answers small talk.
- * It never opens by itself.
- */
 export function MascotHelper({ path }: { path: string }) {
   const { t, tk, list, locale } = useI18n();
   const { health } = useStatus();
@@ -65,7 +58,6 @@ export function MascotHelper({ path }: { path: string }) {
   const tip = tips.length ? tips[tipIndex % tips.length] : t("mascot.hello");
   const action = actionFor(page, path);
 
-  // a new page starts with its first tip and a closed window; the conversation stays
   const [lastPage, setLastPage] = useState(page);
   if (lastPage !== page) {
     setLastPage(page);
@@ -161,7 +153,6 @@ export function MascotHelper({ path }: { path: string }) {
           </header>
 
           <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
-            {/* page tip: Neo's first message, no model involved */}
             <div className="max-w-[88%] rounded-2xl rounded-bl-sm bg-sun-soft px-3.5 py-2.5" data-testid="neo-tip">
               <p className="flex items-center gap-1.5 text-[0.75rem] font-bold uppercase tracking-wide text-ink/60">
                 <Lightbulb className="size-3.5" aria-hidden />

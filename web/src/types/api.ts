@@ -1,7 +1,3 @@
-/**
- * Response types for the browser, derived from the server services
- * (type-only imports: no server code reaches the client bundle).
- */
 import type { dashboard } from "@/server/services/dashboard";
 import type { getSessionView, submitAttempt, requestHelp } from "@/server/services/sessions";
 import type { listAreas, areaCounts, getArea } from "@/server/services/areas";

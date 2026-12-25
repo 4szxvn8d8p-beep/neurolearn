@@ -7,11 +7,6 @@ import type { AIProvider } from "./types";
 
 const g = globalThis as unknown as { __neurolearnAi?: { key: string; p: AIProvider } };
 
-/**
- * Returns the active provider: the test double in test mode, otherwise the learner's
- * choice (browser model by default, Ollama optional). The test double is refused
- * outside test mode.
- */
 export function getProvider(): AIProvider {
   const cfg = config();
   const useFake = cfg.ai.provider === "fake" && cfg.mode === "test";

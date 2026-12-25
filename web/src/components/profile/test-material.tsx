@@ -28,7 +28,6 @@ function StationChip({ k, branch }: { k: string; branch?: boolean }) {
   return <span className={cn("inline-flex rounded-full px-3 py-1 font-bold", branch ? "bg-sun-soft text-sun-ink" : "bg-brand-soft text-brand-ink")}>{tk(`station.${k}`)}</span>;
 }
 
-/** Sketch: main route left to right with four stops, branch down from the second stop. */
 function NetworkDiagram({ id }: { id: NetworkId }) {
   const { tk, t } = useI18n();
   const n = NETWORKS[id];
@@ -69,12 +68,10 @@ function NetworkDiagram({ id }: { id: NetworkId }) {
   );
 }
 
-/** Interactive: tap the stops in order, then the branch. Distractors are mixed in. */
 function NetworkBuilder({ id }: { id: NetworkId }) {
   const { t, tk } = useI18n();
   const n = NETWORKS[id];
   const target = [...n.route, n.branch];
-  // fixed mixed order, so the buttons never give the route away
   const pool = useMemo(() => [n.distractors[0], n.route[2], n.branch, n.route[0], n.distractors[1], n.route[3], n.route[1]], [n]);
   const [built, setBuilt] = useState<string[]>([]);
   const [wrong, setWrong] = useState(false);
@@ -133,7 +130,6 @@ function NetworkText({ id }: { id: NetworkId }) {
   );
 }
 
-/** `paused`: the timer is stopped, so sound and video stop as well. */
 export function LearnMaterial({ format, id, paused }: { format: string; id: NetworkId; paused: boolean }) {
   if (format === "audio" || format === "video") return <NarratedMaterial video={format === "video"} id={id} paused={paused} />;
   if (format === "diagram") return <NetworkDiagram id={id} />;

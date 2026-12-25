@@ -1,18 +1,3 @@
-/**
- * Gamification rules (pure, no I/O).
- *
- * Fairness principles:
- * - Points come only from learning itself (answering, finishing units and
- *   reviews). Right or wrong, with or without help: the same points. Using
- *   help never costs anything, so nobody is pushed to hide help-seeking and
- *   the measured learning data stays honest.
- * - No points for uploads or topics: having more material is not merit.
- * - No daily streak that breaks after one missed day. Instead a weekly goal
- *   of a few learning days, on any days; missed weeks are not punished and
- *   reached weeks are counted in total, not in a row.
- * - No ranking against others. Prepared example data never earns anything.
- */
-
 export const XP = {
   answer: 5,
   unit: 20,
@@ -34,14 +19,12 @@ export type GameInput = {
   readyDocuments: number;
   confirmedTopics: number;
   now: number;
-  /** minutes east of UTC, as the browser reports (-getTimezoneOffset()) */
   tzOffsetMin: number;
 };
 
 export const LEVEL_KEYS = ["spark", "signal", "synapse", "network", "flash", "brain"] as const;
 export type LevelKey = (typeof LEVEL_KEYS)[number];
 
-/** XP needed to reach level n (1-based): 0, 100, 300, 600, 1000, 1500, … */
 export function xpForLevel(n: number): number {
   return 50 * n * (n - 1);
 }
@@ -62,22 +45,18 @@ export function levelFor(xp: number) {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Local calendar day number for a UTC timestamp. */
 export function dayNumber(ts: number, tzOffsetMin: number): number {
   return Math.floor((ts + tzOffsetMin * 60_000) / DAY);
 }
 
-/** Week index with weeks starting on Monday (day 0 = Thursday 1 Jan 1970). */
 export function weekOf(day: number): number {
   return Math.floor((day + 3) / 7);
 }
 
-/** 0 = Monday … 6 = Sunday */
 export function weekday(day: number): number {
   return (((day + 3) % 7) + 7) % 7;
 }
 
-/** Learning days per week needed for the weekly goal. */
 export const WEEKLY_GOAL = 3;
 
 export function weekRhythm(days: Set<number>, today: number) {
@@ -96,7 +75,6 @@ export function weekRhythm(days: Set<number>, today: number) {
     count,
     goal: WEEKLY_GOAL,
     done: count >= WEEKLY_GOAL,
-    /** weeks that reached the goal, in total – they need not be consecutive */
     weeksReached: [...perWeek.values()].filter((n) => n >= WEEKLY_GOAL).length,
     learnedToday: week[weekday(today)],
   };
