@@ -11,6 +11,8 @@ import { AGE_GROUPS, type AgeGroup } from "@/domain/learning/age";
 import { useAudience } from "./audience";
 import { LanguageSwitch } from "./language-switch";
 import { useStatus } from "./status";
+import { StorageSettings } from "./storage-settings";
+import { IS_STATIC } from "@/lib/base-path";
 
 function Ok({ ok }: { ok: boolean }) {
   const { t } = useI18n();
@@ -71,6 +73,7 @@ export function SettingsView() {
       <CardSection id="s-data" title={t("settings.data")} action={<ShieldCheck className="size-5 text-muted" aria-hidden />}>
         <p className="text-[0.9375rem] text-ink-soft">{t("settings.dataText")}</p>
       </CardSection>
+      {IS_STATIC ? <StorageSettings /> : null}
       <CardSection id="s-health" title={t("settings.health")} action={<Database className="size-5 text-muted" aria-hidden />}>
         {!health ? (
           <LoadingBlock />

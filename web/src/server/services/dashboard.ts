@@ -8,6 +8,19 @@ import { openSession, sessionHistory } from "./sessions";
 import { getProfileView } from "./profile";
 
 /**
+ * Next step from the newest result of every topic: stay with the last topic while it
+ * has open mistakes; once it went well, return to the topic whose mistakes have waited
+ * longest. Rows are sorted newest first.
+ */
+export function recommend<T extends { topicId: string; action: string }>(rows: T[]): T | null {
+  const seen = new Set<string>();
+  const newest = rows.filter((r) => !seen.has(r.topicId) && seen.add(r.topicId));
+  if (!newest.length) return null;
+  if (newest[0].action !== "transfer") return newest[0];
+  return newest.findLast((r) => r.action !== "transfer") ?? newest[0];
+}
+
+/**
  * "Heute": combines real data only. A new learner sees empty states, never
  * invented results. Exactly one primary action is derived here.
  */
@@ -34,19 +47,21 @@ export function dashboard() {
     | { type: "review"; reviewId: string; topicId: string; topicTitle: string; areaId: string; areaTitle: string }
     | { type: "continue"; sessionId: string; topicTitle: string; areaId: string }
     | { type: "start_topic"; topicId: string; topicTitle: string; areaId: string; areaTitle: string }
-    | { type: "next_step"; topicId: string; topicTitle: string; previousId: string; action: string; variant: string; format: string | null }
+    | { type: "next_step"; topicId: string; topicTitle: string; previousId: string; action: string; reason: string; variant: string; format: string | null; cards: boolean }
     | { type: "confirm_topic"; areaId: string; areaTitle: string }
     | { type: "add_material"; areaId: string; areaTitle: string }
     | { type: "create_area" };
-  const lastDecision = db
-    .select({ action: decisions.action, reason: decisions.reason, sessionId: decisions.sessionId, topicId: sessions.topicId, topicTitle: topics.title, areaId: topics.areaId, suggestedFormat: decisions.suggestedFormat, finishedAt: sessions.finishedAt })
+  const latest = db
+    .select({ action: decisions.action, reason: decisions.reason, correct: decisions.correct, total: decisions.total, scaleDenominator: topics.scaleDenominator, sessionId: decisions.sessionId, topicId: sessions.topicId, topicTitle: topics.title, areaId: topics.areaId, suggestedFormat: decisions.suggestedFormat, finishedAt: sessions.finishedAt })
     .from(decisions)
     .innerJoin(sessions, eq(sessions.id, decisions.sessionId))
     .innerJoin(topics, eq(topics.id, sessions.topicId))
     .innerJoin(areas, eq(areas.id, topics.areaId))
     .where(eq(areas.state, "active"))
     .orderBy(desc(decisions.createdAt))
-    .get();
+    .limit(200)
+    .all();
+  const lastDecision = recommend(latest);
   const draftArea = areaList.find((a) => a.documentCount > 0 && a.topicCount > a.confirmedTopicCount);
   let primary: Primary = { type: "create_area" };
   if (due[0]) primary = { type: "review", reviewId: due[0].id, topicId: due[0].topicId, topicTitle: due[0].topicTitle, areaId: due[0].areaId, areaTitle: due[0].areaTitle };
@@ -59,6 +74,8 @@ export function dashboard() {
       topicTitle: lastDecision.topicTitle,
       previousId: lastDecision.sessionId,
       action: lastDecision.action,
+      reason: lastDecision.reason,
+      cards: !lastDecision.scaleDenominator,
       variant: lastDecision.action,
       format: lastDecision.suggestedFormat,
     };
@@ -99,6 +116,6 @@ export function dashboard() {
     recentDocuments: recentDocs,
     openImports: recentDocs.filter((d) => d.state !== "ready"),
     recentResults: sessionHistory(5),
-    recommendation: lastDecision ?? null,
+    recommendation: lastDecision ? { ...lastDecision, cards: !lastDecision.scaleDenominator } : null,
   };
 }

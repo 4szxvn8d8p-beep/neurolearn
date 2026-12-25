@@ -101,8 +101,8 @@ export default class Database {
   persist() {
     const n = sqlite3.capi.sqlite3_total_changes(this.db.pointer) as number;
     if (n === this.savedChanges) return;
-    this.savedChanges = n;
     writeBytes(this.file, sqlite3.capi.sqlite3_js_db_export(this.db.pointer));
+    this.savedChanges = n;
   }
 
   prepare(source: string) {

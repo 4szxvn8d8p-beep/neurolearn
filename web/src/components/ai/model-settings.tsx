@@ -16,7 +16,7 @@ import { effectiveModelState, useBrowserModel } from "./browser-model";
 function BrowserPanel() {
   const { t, num } = useI18n();
   const toast = useToast();
-  const { phase, progress, model, error, errorKind } = useBrowserModel();
+  const { phase, progress, stage, model, error, errorKind } = useBrowserModel();
   const [busy, setBusy] = useState(false);
   const remove = async () => {
     setBusy(true);
@@ -43,6 +43,7 @@ function BrowserPanel() {
           <div className="h-3 overflow-hidden rounded-full bg-ink/[0.07]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} aria-label={t("settings.model")}>
             <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${Math.max(2, progress * 100)}%` }} />
           </div>
+          {stage ? <p className="text-[0.9375rem]">{t(`settings.browserStage.${stage}`)}</p> : null}
           <p className="text-[0.8125rem] text-muted">{t("settings.browserLoadingNote")}</p>
         </div>
       ) : null}
@@ -62,6 +63,7 @@ function BrowserPanel() {
           ) : null}
         </Notice>
       ) : null}
+      {phase === "ready" ? null : <p className="text-[0.875rem] text-ink-soft">{t("settings.withoutAi")}</p>}
       <p className="text-[0.8125rem] text-muted">{t("settings.browserTabNote")}</p>
       {phase === "ready" || phase === "error" ? (
         <Button variant="ghost" size="sm" onClick={remove} disabled={busy}>

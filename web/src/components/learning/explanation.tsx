@@ -72,9 +72,9 @@ export function Explanation({ format, map, segments }: { format: string; map: Ma
   const params = { map: `1 ${map.unit}`, per: `${num(map.per)} ${map.ground}` };
   return (
     <section aria-labelledby="explain-h" className="rounded-[var(--radius-md)] bg-surface-2 px-4 py-4 ring-1 ring-line">
-      <h3 id="explain-h" className="mb-2 text-[0.8125rem] font-semibold uppercase tracking-wide text-hint">
+      <h2 id="explain-h" className="mb-2 text-[0.8125rem] font-semibold uppercase tracking-wide text-hint">
         {t("learn.explanation")} · {t(`format.${format as "text"}`)}
-      </h3>
+      </h2>
       {format === "diagram" ? (
         <div className="space-y-2">
           <p className="font-semibold">{t("explain.diagram", params)}</p>

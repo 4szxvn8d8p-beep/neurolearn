@@ -14,7 +14,8 @@ export type ObservationRow = Observation & {
 /**
  * Builds observations for the format comparison. The adapter sets `eligible` only
  * for a real, free, first review 24–48 h after the unique origin session
- * (reference README). Profile trials are never part of this list.
+ * (reference README). Profile trials are never part of this list, and neither are
+ * topics with question cards: they look the same in every format.
  */
 export function observations(): ObservationRow[] {
   const db = getDb();
@@ -24,7 +25,7 @@ export function observations(): ObservationRow[] {
     .innerJoin(decisions, eq(decisions.sessionId, sessions.id))
     .innerJoin(topics, eq(topics.id, sessions.topicId))
     .innerJoin(areas, eq(areas.id, topics.areaId))
-    .where(and(eq(sessions.kind, "review"), isNotNull(sessions.finishedAt), eq(areas.state, "active")))
+    .where(and(eq(sessions.kind, "review"), isNotNull(sessions.finishedAt), eq(areas.state, "active"), isNotNull(topics.scaleDenominator)))
     .orderBy(asc(sessions.startedAt))
     .all();
   const firstByOrigin = new Map<string, string>();
@@ -73,7 +74,7 @@ export function measuredPreference(topicId: string, level: string): Format | nul
 export function progressStats() {
   const db = getDb();
   const finished = db
-    .select({ s: sessions, d: decisions, topicTitle: topics.title, areaTitle: areas.title, isExample: areas.isExample })
+    .select({ s: sessions, d: decisions, topicTitle: topics.title, scaleDenominator: topics.scaleDenominator, areaTitle: areas.title, isExample: areas.isExample })
     .from(sessions)
     .innerJoin(decisions, eq(decisions.sessionId, sessions.id))
     .innerJoin(topics, eq(topics.id, sessions.topicId))
@@ -94,6 +95,7 @@ export function progressStats() {
       finishedAt: f.s.finishedAt!,
       topicId: f.s.topicId,
       topicTitle: f.topicTitle,
+      cards: !f.scaleDenominator,
       areaTitle: f.areaTitle,
       kind: f.s.kind,
       format: f.s.format,
@@ -110,15 +112,15 @@ export function progressStats() {
   });
 
   const byFormat = (["text", "diagram", "practice"] as Format[]).map((format) => {
-    const rows = timeline.filter((t) => t.format === format && t.kind === "now");
+    const rows = timeline.filter((t) => t.format === format && t.kind === "now" && !t.cards);
     const c = rows.reduce((a, r) => a + r.correct, 0);
     const n = rows.reduce((a, r) => a + r.total, 0);
     return { format, sessions: rows.length, correct: c, total: n, rate: n ? c / n : null };
   });
 
-  const topicMap = new Map<string, { topicId: string; topicTitle: string; direct: number[]; later: number[] }>();
+  const topicMap = new Map<string, { topicId: string; topicTitle: string; cards: boolean; direct: number[]; later: number[] }>();
   for (const t of timeline) {
-    const e = topicMap.get(t.topicId) ?? { topicId: t.topicId, topicTitle: t.topicTitle, direct: [], later: [] };
+    const e = topicMap.get(t.topicId) ?? { topicId: t.topicId, topicTitle: t.topicTitle, cards: t.cards, direct: [], later: [] };
     (t.kind === "now" ? e.direct : e.later).push(t.rate);
     topicMap.set(t.topicId, e);
   }
@@ -136,6 +138,8 @@ export function progressStats() {
     return {
       topicId: tp.topicId,
       topicTitle: tp.topicTitle,
+      /** no format comparison possible */
+      cards: tp.cards,
       validObservations: eligible.length,
       ranked,
       recommendation: measuredPreference(tp.topicId, level),

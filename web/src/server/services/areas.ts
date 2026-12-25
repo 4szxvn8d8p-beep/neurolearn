@@ -68,6 +68,7 @@ export function createArea(input: z.infer<typeof AreaCreate>, opts: { isExample?
     title: input.title,
     description: input.description || null,
     examAt: dateToMs(input.examAt),
+    examType: input.kind === "exam" ? (input.examType ?? null) : null,
     isExample: opts.isExample ?? false,
     createdAt: t,
     updatedAt: t,
@@ -83,6 +84,8 @@ export function updateArea(id: string, input: z.infer<typeof AreaPatch>) {
   if (input.kind !== undefined) patch.kind = input.kind;
   if (input.description !== undefined) patch.description = input.description || null;
   if (input.examAt !== undefined) patch.examAt = dateToMs(input.examAt);
+  if (input.examType !== undefined) patch.examType = input.examType;
+  if (input.kind !== undefined && input.kind !== "exam") patch.examType = null;
   getDb().update(areas).set(patch).where(eq(areas.id, id)).run();
   return getArea(id);
 }

@@ -13,6 +13,7 @@ import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 import * as pdfWorker from "pdfjs-dist/legacy/build/pdf.worker.mjs";
 import Database, { persistAll, setSqlite3 } from "./shims/better-sqlite3";
 import { flushPersisted, loadPersisted, seedReadOnly } from "./shims/fs";
+import { exportBackup, restoreBackup } from "./backup";
 import { ROUTES } from "./routes.generated";
 import { MIGRATIONS } from "./migrations.generated";
 
@@ -26,30 +27,50 @@ const BASE = scope.pathname.replace(/\/$/, ""); // e.g. "/neurolearn"
 
 process.env.ALLOWED_HOSTS = self.location.hostname;
 
-let ready: Promise<void> | null = null;
-function init(): Promise<void> {
-  ready ??= (async () => {
-    const s = await (sqlite3InitModule as unknown as (o: object) => ReturnType<typeof sqlite3InitModule>)({
-      locateFile: (f: string) => new URL(f, scope).href,
-      print: () => {},
-      printErr: () => {},
+/** Runs an async setup once; a failed attempt can be repeated. */
+function once(fn: () => Promise<void>): () => Promise<void> {
+  let p: Promise<void> | null = null;
+  return () => {
+    p ??= fn().catch((e) => {
+      p = null;
+      throw e;
     });
-    setSqlite3(s);
-    for (const [name, content] of Object.entries(MIGRATIONS)) seedReadOnly(`/app/drizzle/migrations/${name}`, content);
-    await loadPersisted();
-  })();
-  ready.catch(() => {
-    ready = null;
-  });
-  return ready;
+    return p;
+  };
 }
 
+/** SQLite and the bundled files. No learner data, so it may run while an older version is still active. */
+const loadEngine = once(async () => {
+  const s = await (sqlite3InitModule as unknown as (o: object) => ReturnType<typeof sqlite3InitModule>)({
+    locateFile: (f: string) => new URL(f, scope).href,
+    print: () => {},
+    printErr: () => {},
+  });
+  setSqlite3(s);
+  for (const [name, content] of Object.entries(MIGRATIONS)) seedReadOnly(`/app/drizzle/migrations/${name}`, content);
+});
+
+/**
+ * The learner's data is read with the first request, i.e. after activation. During
+ * "install" the previous version may still be saving; reading then would bring back
+ * an outdated copy and overwrite newer results.
+ */
+const init = once(async () => {
+  await loadEngine();
+  await loadPersisted();
+});
+
 self.addEventListener("install", (e) => {
-  e.waitUntil(init().then(() => self.skipWaiting()));
+  e.waitUntil(loadEngine().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(self.clients.claim());
+});
+
+// After a forced reload (Shift + reload) the page is not controlled although the worker runs.
+self.addEventListener("message", (e) => {
+  if (e.data === "claim") e.waitUntil(self.clients.claim());
 });
 
 /**
@@ -106,7 +127,45 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-let writeChain: Promise<void> = Promise.resolve();
+let saving: Promise<boolean> = Promise.resolve(true);
+
+/** Saves everything that changed (one save at a time). false = not saved; the next call tries again. */
+function save(): Promise<boolean> {
+  saving = saving.then(async () => {
+    try {
+      persistAll();
+      await flushPersisted();
+      return true;
+    } catch (e) {
+      console.error("[storage] save_failed", e instanceof Error ? e.name : typeof e);
+      return false;
+    }
+  });
+  return saving;
+}
+
+/** The page shows a warning as long as changes exist only in memory. */
+function withSaveState(res: Response, saved: boolean): Response {
+  if (saved) return res;
+  const headers = new Headers(res.headers);
+  headers.set("x-neurolearn-unsaved", "1");
+  return new Response(res.body, { status: res.status, headers });
+}
+
+/** Browser version only: the learner's data as one file (there is no data folder to copy). */
+async function handleBackup(req: Request): Promise<Response> {
+  if (req.method === "GET") {
+    await save();
+    return new Response(new Blob([exportBackup() as BlobPart]), { headers: { "content-type": "application/octet-stream", "cache-control": "no-store" } });
+  }
+  if (req.method !== "POST") return Response.json({ code: "method_not_allowed", messageKey: "error.internal", retryable: false }, { status: 405 });
+  const undo = restoreBackup(new Uint8Array(await req.arrayBuffer()));
+  if (!undo) return Response.json({ code: "backup_invalid", messageKey: "error.backup_invalid", retryable: false }, { status: 422 });
+  if (await save()) return Response.json({ restored: true });
+  undo();
+  await save();
+  return Response.json({ code: "storage_full", messageKey: "error.storage_full", retryable: true }, { status: 507 });
+}
 
 async function handleApi(original: Request, path: string, url: URL): Promise<Response> {
   try {
@@ -114,6 +173,7 @@ async function handleApi(original: Request, path: string, url: URL): Promise<Res
   } catch {
     return Response.json({ code: "browser_storage", messageKey: "error.internal", retryable: true }, { status: 503 });
   }
+  if (path === "/api/backup") return handleBackup(original);
   const match = matchRoute(path);
   if (!match) return Response.json({ code: "not_found", messageKey: "error.not_found", retryable: false }, { status: 404 });
   const handler = match.mod[original.method as keyof typeof match.mod] as unknown;
@@ -130,12 +190,7 @@ async function handleApi(original: Request, path: string, url: URL): Promise<Res
   })) as Response;
 
   // Save after every request that changed something (cheap when nothing did).
-  writeChain = writeChain.then(async () => {
-    persistAll();
-    await flushPersisted();
-  });
-  await writeChain.catch(() => {});
-  return res;
+  return withSaveState(res, await save());
 }
 
 function matchRoute(path: string) {

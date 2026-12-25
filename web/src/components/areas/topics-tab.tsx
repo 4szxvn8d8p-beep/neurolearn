@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { quoted } from "@/i18n";
 import { useState } from "react";
-import { Calculator, Check, FileSearch, Layers, Pencil, Play, Plus, Repeat2, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { Calculator, Check, FileSearch, Layers, Pencil, Play, Plus, Repeat2, Bot, TextCursorInput, TextSearch, Trash2, X } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { api, ApiError } from "@/lib/api";
+import { textLang } from "@/lib/text-lang";
 import { useStartSession } from "@/hooks/use-start-session";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -44,7 +45,7 @@ export function TopicsTab({ areaId, topics, documents, onChange }: { areaId: str
     <div className="space-y-5">
       <div className="flex flex-wrap gap-2">
         <Button onClick={propose} disabled={proposing || ready.length === 0} data-testid="propose-topics">
-          <Wand2 aria-hidden />
+          <TextSearch aria-hidden />
           {t("topics.propose")}
         </Button>
         <Button variant="secondary" onClick={() => setManualOpen(true)} disabled={ready.length === 0}>
@@ -90,6 +91,8 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
   const { start, busy } = useStartSession();
   const [items, setItems] = useState<ItemRow[] | null>(null);
   const [drafting, setDrafting] = useState(false);
+  /** number of fill-in tasks just created (null = not asked) */
+  const [clozeResult, setClozeResult] = useState<number | null>(null);
   const confirmed = topic.status === "confirmed";
   const canLearn = topic.hasTemplate || topic.itemsApproved > 0;
 
@@ -105,11 +108,14 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
 
   const loadItems = async () => setItems((await api<{ items: ItemRow[] }>(`/api/topics/${topic.id}/items`)).items);
 
-  const draft = async () => {
+  const draft = async (method: "model" | "cloze") => {
     setDrafting(true);
+    setClozeResult(null);
     try {
-      const r = await api<{ items: ItemRow[] }>(`/api/topics/${topic.id}/items`, { json: { locale } });
-      setItems(r.items);
+      const r = await api<{ created: number; items: ItemRow[] }>(`/api/topics/${topic.id}/items`, { json: { locale, method } });
+      if (method === "cloze") setClozeResult(r.created);
+      // fill-in answers stay hidden at first: seeing them would spoil the practice
+      if (method === "model" || items) setItems(r.items);
       onChange();
     } catch (e) {
       toast(tk(e instanceof ApiError ? e.messageKey : "error.generic"), "error");
@@ -118,10 +124,25 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
     }
   };
 
+  const approveAll = async () => {
+    try {
+      const r = await api<{ items: ItemRow[] }>(`/api/topics/${topic.id}/items`, { method: "PATCH", json: { status: "approved" } });
+      setClozeResult(null);
+      if (items) setItems(r.items);
+      onChange();
+    } catch (e) {
+      toast(tk(e instanceof ApiError ? e.messageKey : "error.generic"), "error");
+    }
+  };
+
   const setItem = async (id: string, status: "approved" | "rejected") => {
-    await api(`/api/items/${id}`, { method: "PATCH", json: { status } });
-    await loadItems();
-    onChange();
+    try {
+      await api(`/api/items/${id}`, { method: "PATCH", json: { status } });
+      await loadItems();
+      onChange();
+    } catch (e) {
+      toast(tk(e instanceof ApiError ? e.messageKey : "error.generic"), "error");
+    }
   };
 
   return (
@@ -131,7 +152,7 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={confirmed ? "hint" : "neutral"}>{confirmed ? t("topics.confirmed") : t("topics.draft")}</Badge>
-              <Badge tone={topic.origin === "model" ? "brand" : "neutral"} icon={topic.origin === "model" ? <Sparkles /> : undefined}>
+              <Badge tone={topic.origin === "model" ? "brand" : "neutral"} icon={topic.origin === "model" ? <Bot /> : undefined}>
                 {t(`topics.origin.${topic.origin}`)}
               </Badge>
               {topic.hasTemplate ? (
@@ -140,7 +161,7 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
                 </Badge>
               ) : null}
             </div>
-            <h3 className="mt-2 text-[1.125rem] font-semibold">{topic.title}</h3>
+            <h2 className="mt-2 text-[1.125rem] font-semibold">{topic.title}</h2>
             <p className="mt-1 text-[0.9375rem] text-ink-soft">
               <span className="font-semibold">{t("topics.goal")}: </span>
               {topic.goal}
@@ -156,8 +177,12 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
               aria-label={`${t("topics.deleteTopic")}: ${topic.title}`}
               onClick={async () => {
                 if (!window.confirm(`${t("topics.deleteTopic")}?`)) return;
-                await api(`/api/topics/${topic.id}`, { method: "DELETE" });
-                onChange();
+                try {
+                  await api(`/api/topics/${topic.id}`, { method: "DELETE" });
+                  onChange();
+                } catch (e) {
+                  toast(tk(e instanceof ApiError ? e.messageKey : "error.generic"), "error");
+                }
               }}
             >
               <Trash2 aria-hidden />
@@ -203,9 +228,13 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
           )}
           {topic.hasTemplate ? null : (
             <>
+              <Button variant={canLearn ? "secondary" : "primary"} onClick={() => void draft("cloze")} disabled={drafting} data-testid="create-cloze">
+                <TextCursorInput aria-hidden />
+                {t("topics.clozeDraft")}
+              </Button>
               {health?.model.state === "online" ? (
-                <Button variant="secondary" onClick={draft} disabled={drafting}>
-                  <Sparkles aria-hidden />
+                <Button variant="secondary" onClick={() => void draft("model")} disabled={drafting}>
+                  <Bot aria-hidden />
                   {t("topics.draftItems")}
                 </Button>
               ) : null}
@@ -224,13 +253,37 @@ function TopicCard({ areaId, topic, onChange, onEdit }: { areaId: string; topic:
             </Button>
           ) : null}
         </div>
+        {!topic.hasTemplate && !topic.itemsApproved && !topic.itemDrafts ? <p className="mt-2 text-[0.875rem] text-muted">{t("topics.clozeNote")}</p> : null}
         {drafting ? <Spinner className="mt-3" label={t("common.loading")} /> : null}
+        {clozeResult === 0 ? (
+          <Notice tone="info" className="mt-3">
+            {t("topics.clozeNone")}
+          </Notice>
+        ) : null}
+        {topic.itemDrafts > 0 && !topic.hasTemplate ? (
+          <Notice
+            tone="info"
+            className="mt-3"
+            title={clozeResult ? t("topics.clozeCreated", { n: clozeResult }) : `${t("topics.drafts")}: ${topic.itemDrafts}`}
+            action={
+              <Button size="sm" onClick={approveAll} data-testid="approve-all">
+                <Check aria-hidden />
+                {t("topics.useAll")}
+              </Button>
+            }
+          >
+            {t(clozeResult ? "topics.clozeCheck" : "topics.draftItemsHint")}
+          </Notice>
+        ) : null}
         {items ? (
           <div className="mt-4 space-y-3">
             <p className="text-[0.875rem] text-muted">{t("topics.draftItemsHint")}</p>
             {items.map((it) => (
               <div key={it.id} className="rounded-[var(--radius-md)] border border-line p-3.5">
-                <p className="font-semibold">{it.prompt}</p>
+                <Badge>{t(`topics.itemOrigin.${it.origin}`)}</Badge>
+                <p className="mt-1.5 font-semibold" lang={it.origin === "cloze" ? textLang(it.quote) : undefined}>
+                  {it.prompt}
+                </p>
                 <ul className="mt-1.5 list-inside list-disc text-[0.9375rem] text-ink-soft">
                   {it.options.map((o, i) => (
                     <li key={i} className={i === it.answerIndex ? "font-semibold text-hint-ink" : undefined}>

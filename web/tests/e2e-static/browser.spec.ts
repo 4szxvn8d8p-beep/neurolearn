@@ -78,3 +78,76 @@ test("duplicate submission of an answer is rejected", async ({ page }) => {
   const other = await api(page, "/api/attempts", { method: "POST", body: { ...body, requestId: "r-2", answer: { optionId: q.options[1].id } } });
   expect(other.status).toBe(409);
 });
+
+test("forced reload starts the app instead of waiting forever", async ({ page }) => {
+  await page.goto("/areas");
+  await expect(page.getByTestId("create-area").first()).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.reload", { ignoreCache: true });
+  await expect(page.getByTestId("create-area").first()).toBeVisible();
+});
+
+test("a failed save is shown and made up for later", async ({ page }) => {
+  await page.goto("/areas");
+  await expect(page.getByTestId("create-area").first()).toBeVisible();
+  const [worker] = page.context().serviceWorkers();
+  await worker.evaluate(() => {
+    const p = IDBObjectStore.prototype as unknown as { put: unknown; realPut?: unknown };
+    p.realPut = p.put;
+    p.put = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await setupAreaOnly(page, "Zuerst nicht gespeichert");
+  await expect(page.getByTestId("save-warning")).toBeVisible();
+  await worker.evaluate(() => {
+    const p = IDBObjectStore.prototype as unknown as { put: unknown; realPut?: unknown };
+    p.put = p.realPut;
+  });
+  await page.goto("/areas");
+  await expect(page.getByText("Zuerst nicht gespeichert")).toBeVisible();
+  await expect(page.getByTestId("save-warning")).toHaveCount(0);
+  const stored = await worker.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open("neurolearn", 1);
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const r = open.result.transaction("files").objectStore("files").count();
+          r.onsuccess = () => resolve(r.result);
+        };
+      }),
+  );
+  expect(stored).toBeGreaterThan(0);
+});
+
+test("backup: download, delete everything, restore; a foreign file changes nothing", async ({ page }) => {
+  await setupArea(page, "Gesichert");
+  await page.goto("/settings");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("backup-save").click()]);
+  expect(download.suggestedFilename()).toMatch(/^neurolearn-\d{4}-\d\d-\d\d\.neurolearn$/);
+  const file = await download.path();
+  await page.goto("/profile");
+  await page.getByTestId("reset-open").click();
+  await page.getByTestId("reset-confirm").click();
+  await page.waitForTimeout(500);
+  expect(((await api(page, "/api/areas")).json.areas as unknown[]).length).toBe(0);
+
+  await page.goto("/settings");
+  page.on("dialog", (d) => void d.accept());
+  await page.getByTestId("backup-file").setInputFiles({ name: "x.neurolearn", mimeType: "application/octet-stream", buffer: Buffer.from("not a backup") });
+  await expect(page.getByText(/keine vollständige NeuroLearn-Sicherung/)).toBeVisible();
+  await Promise.all([page.waitForEvent("load"), page.getByTestId("backup-file").setInputFiles(file)]);
+  await page.goto("/areas");
+  await page.getByText("Gesichert").first().click();
+  await expect(page.getByText("Bereit").first()).toBeVisible();
+  const docs = (await api(page, page.url().split("?")[0].replace(/.*\/areas\//, "/api/areas/"))).json.documents as { id: string }[];
+  expect((await api(page, `/api/documents/${docs[0].id}/file`)).status).toBe(200);
+});
+
+async function setupAreaOnly(page: Page, title: string) {
+  await page.getByTestId("create-area").first().click();
+  await page.getByLabel("Titel").fill(title);
+  await page.getByRole("dialog").getByRole("button", { name: "Lernbereich erstellen" }).click();
+  await page.waitForURL(/\/areas\/[0-9a-f-]{36}/);
+}

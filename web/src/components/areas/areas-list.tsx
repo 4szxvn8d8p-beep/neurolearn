@@ -78,7 +78,7 @@ export function AreasList() {
                       </span>
                       <div className="flex flex-wrap justify-end gap-1.5">
                         {a.isExample ? <Badge tone="warn">{t("areas.example")}</Badge> : null}
-                        <Badge>{t(`kind.${a.kind}`)}</Badge>
+                        <Badge>{t(a.examType ? `examType.${a.examType}` : `kind.${a.kind}`)}</Badge>
                       </div>
                     </div>
                     <h2 className="mt-4 text-[1.1875rem] font-extrabold group-hover:text-brand">{a.title}</h2>

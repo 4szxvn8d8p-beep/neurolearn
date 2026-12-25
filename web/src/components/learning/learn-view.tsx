@@ -32,12 +32,13 @@ import { XP } from "@/domain/gamification";
 import { parseAnswerNumber, type Unit } from "@/domain/learning";
 import { quoted } from "@/i18n";
 import { textLang } from "@/lib/text-lang";
+import { BLANK } from "@/domain/practice/cloze";
 
 /** Neo reacts to an answer. Plain encouragement only: never extra hints. */
-function NeoFeedback({ correct, sure, position }: { correct: boolean; sure: boolean; position: number }) {
+function NeoFeedback({ correct, sure, position, cards }: { correct: boolean; sure: boolean; position: number; cards: boolean }) {
   const { t, list } = useI18n();
   const lines = list(correct ? "mascot.correct" : "mascot.wrong");
-  const text = !correct && sure ? t("mascot.sureWrong") : lines[(position - 1) % Math.max(1, lines.length)];
+  const text = !correct && cards ? t("cards.wrong") : !correct && sure ? t("mascot.sureWrong") : lines[(position - 1) % Math.max(1, lines.length)];
   return (
     <div className="flex items-end gap-3">
       <Mascot mood={correct ? "happy" : "encourage"} size={52} />
@@ -53,6 +54,8 @@ type PublicQ = {
   position: number;
   kind: "choice" | "number" | "match" | "item";
   promptKey?: string;
+  itemId?: string;
+  itemOrigin?: "cloze" | "model";
   prompt?: string;
   params?: Record<string, number | string>;
   options?: Array<{ id: string; value?: number; unit?: Unit; label?: string }>;
@@ -72,7 +75,7 @@ type Feedback = {
   solution: { steps?: Step[]; quote?: string; source?: Source; correctLabel?: string };
   misconception: string | null;
 };
-type HelpOut = { kind: "hint"; hintKey: string } | { kind: "evidence"; quote: string; source: Source } | { kind: "solution"; expected: Record<string, unknown>; steps: Step[]; correctLabel: string | null };
+type HelpOut = { kind: "hint"; hintKey: string; hintParams?: Record<string, string> } | { kind: "evidence"; quote: string; source: Source } | { kind: "solution"; expected: Record<string, unknown>; steps: Step[]; correctLabel: string | null };
 
 const FORMATS = ["text", "diagram", "practice"] as const;
 
@@ -200,7 +203,7 @@ function Session({ view, onView, reload }: { view: SessionView; onView: (v: Sess
           {variantBadge[view.session.variant] ? <Badge tone="brand">{variantBadge[view.session.variant]}</Badge> : null}
           {view.session.simulated ? <Badge tone="warn">{t("learn.simulatedBadge")}</Badge> : null}
           {view.session.prepared ? <Badge tone="warn">{t("learn.preparedBadge")}</Badge> : null}
-          {!done ? (
+          {!done && !view.session.cards ? (
             <Segmented
               size="sm"
               label={t("format.current")}
@@ -229,6 +232,7 @@ function Session({ view, onView, reload }: { view: SessionView; onView: (v: Sess
                     "block size-2.5 rounded-full",
                     x.attempt ? (x.attempt.correct ? "bg-hint" : "bg-warm") : i === index ? "bg-brand" : "bg-ink/15",
                   )}
+                  role="img"
                   aria-label={`${t("learn.taskOf", { a: i + 1, b: qs.length })}: ${x.attempt ? (x.attempt.correct ? t("learn.correct") : t("learn.wrong")) : "–"}`}
                 />
               </li>
@@ -343,8 +347,9 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
         {view.area.title} <span aria-hidden>/</span> {t("learn.taskOf", { a: q.position, b: total })}
       </p>
       <h1 ref={heading} tabIndex={-1} className="mt-3 text-[1.625rem] font-bold leading-tight focus:outline-none sm:text-[2rem]">
-        {prompt(q)}
+        {q.itemOrigin === "cloze" ? <ClozeText text={prompt(q)} quote={q.attempt?.solution.quote ?? prompt(q)} /> : prompt(q)}
       </h1>
+      {q.itemOrigin === "cloze" ? <p className="mt-2 text-[1.0625rem] text-ink-soft">{t("learn.fillBlank")}</p> : null}
       {view.facts ? <p className="mt-2 text-[1.0625rem] text-ink-soft">{t("learn.mapContext", { d: num(view.facts.denominator) })}</p> : null}
 
       {/* reviews test retention: no explanation before the answer */}
@@ -435,7 +440,7 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
                 {h.kind === "hint" ? (
                   <p className="flex gap-2">
                     <Lightbulb className="mt-0.5 size-4 shrink-0 text-warm" aria-hidden />
-                    {tk(h.hintKey)}
+                    {tk(h.hintKey, h.hintParams)}
                   </p>
                 ) : h.kind === "evidence" ? (
                   <div className="space-y-2">
@@ -469,7 +474,7 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
             </p>
             {result.confidence ? <span className="font-bold">{t("learn.sure", { n: result.confidence })}</span> : null}
           </div>
-          <NeoFeedback correct={result.correct} sure={Boolean(result.confidence && result.confidence >= 4)} position={q.position} />
+          <NeoFeedback correct={result.correct} sure={Boolean(result.confidence && result.confidence >= 4)} position={q.position} cards={view.session.cards} />
           {!result.correct && result.confidence && result.confidence >= 4 ? <p className="font-semibold text-warm">{t("learn.sureWrongNote")}</p> : null}
           {result.misconception ? <p className="prose-measure text-[1.0625rem] font-semibold">{tk(result.misconception)}</p> : null}
           {!result.correct ? <p className="font-semibold">{t("learn.correctAnswer", { value: result.solution.correctLabel ?? expectedText(result.expected) })}</p> : null}
@@ -482,6 +487,7 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
           ) : null}
           <SourceLinks areaId={view.area.id} source={result.solution.source ?? q.source} quote={result.solution.quote} />
           {result.assisted ? <Badge tone="warm">{t("learn.assisted")}</Badge> : null}
+          {q.itemId ? <RemoveTask itemId={q.itemId} /> : null}
           <div className="border-t border-line pt-5">
             <Button size="lg" onClick={onNext} data-testid="next-question">
               {q.position >= total ? t("learn.finish") : t("learn.next")}
@@ -491,6 +497,51 @@ function QuestionCard({ view, q, total, onAnswered, onNext }: { view: SessionVie
         </div>
       ) : null}
     </Card>
+  );
+}
+
+/** Sentence with a visible gap; screen readers hear "missing word" instead of underscores. */
+function ClozeText({ text, quote }: { text: string; quote: string }) {
+  const { t } = useI18n();
+  const at = text.indexOf(BLANK);
+  if (at < 0) return <span lang={textLang(quote)}>{text}</span>;
+  return (
+    <span lang={textLang(quote)}>
+      {text.slice(0, at)}
+      <span aria-hidden className="mx-1 inline-block w-24 border-b-4 border-brand" />
+      <span className="sr-only">({t("learn.blank")})</span>
+      {text.slice(at + BLANK.length)}
+    </span>
+  );
+}
+
+/** Rules and models cannot rule out unclear tasks: the learner can take one out of the pool. */
+function RemoveTask({ itemId }: { itemId: string }) {
+  const { t, tk } = useI18n();
+  const toast = useToast();
+  const [removed, setRemoved] = useState(false);
+  const remove = async () => {
+    try {
+      await api(`/api/items/${itemId}`, { method: "PATCH", json: { status: "rejected" } });
+      setRemoved(true);
+    } catch (e) {
+      toast(tk(e instanceof ApiError ? e.messageKey : "error.generic"), "error");
+    }
+  };
+  if (removed) {
+    return (
+      <p role="status" className="text-[0.875rem] text-muted">
+        {t("learn.taskRemoved")}
+      </p>
+    );
+  }
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 text-[0.875rem] text-muted">
+      {t("learn.removeTaskNote")}
+      <Button variant="ghost" size="sm" onClick={remove} data-testid="remove-task">
+        {t("learn.removeTask")}
+      </Button>
+    </p>
   );
 }
 
@@ -533,6 +584,7 @@ function Summary({ view, qs, reload }: { view: SessionView; qs: PublicQ[]; reloa
   const [busy, setBusy] = useState(false);
   const [moving, setMoving] = useState(false);
   const round = view.round;
+  const cards = view.session.cards;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { game } = useGame();
   useEffect(() => {
@@ -571,8 +623,9 @@ function Summary({ view, qs, reload }: { view: SessionView; qs: PublicQ[]; reloa
   const ceQ = ce ? ({ ...(ce.question as object), id: "", position: ce.position, helpUsed: [], attempt: null } as unknown as PublicQ) : null;
   const reason =
     round.reason === "confident_error" && ce && ceQ
-      ? t("reason.confident_error", { position: ce.position, chosen: answerText(ceQ, ce.answer), confidence: ce.confidence })
-      : tk(`reason.${round.reason}`);
+      ? t(cards ? "cards.reason.confident_error" : "reason.confident_error", { position: ce.position, chosen: answerText(ceQ, ce.answer), confidence: ce.confidence })
+      : tk(`${cards ? "cards.reason" : "reason"}.${round.reason}`);
+  const actionText = tk(`${cards ? "cards.action" : "action"}.${round.nextAction}`);
   const nextFormat = round.nextAction === "switch_format" ? round.suggestedFormat ?? FORMATS.find((f) => f !== view.session.format)! : view.session.format;
   const otherFormats = FORMATS.filter((f) => f !== nextFormat);
   const pct = Math.round((round.correct / Math.max(1, round.total)) * 100);
@@ -608,7 +661,12 @@ function Summary({ view, qs, reload }: { view: SessionView; qs: PublicQ[]; reloa
             <li key={q.id} className="flex items-start justify-between gap-3 py-2.5 text-[0.9375rem]">
               <span className="flex min-w-0 items-start gap-2">
                 {q.attempt?.correct ? <CircleCheck className="mt-0.5 size-4.5 shrink-0 text-hint" aria-label={t("learn.correct")} /> : <CircleX className="mt-0.5 size-4.5 shrink-0 text-warm" aria-label={t("learn.wrong")} />}
-                <span className="min-w-0">{q.attempt ? answerText(q, q.attempt.answer) : "–"}</span>
+                <span className="min-w-0">
+                  {q.attempt ? answerText(q, q.attempt.answer) : "–"}
+                  {cards && q.attempt && !q.attempt.correct && q.attempt.solution.correctLabel ? (
+                    <span className="block text-muted">{t("learn.correctAnswer", { value: q.attempt.solution.correctLabel })}</span>
+                  ) : null}
+                </span>
               </span>
               <span className="flex shrink-0 gap-1.5">
                 {q.attempt?.assisted ? <Badge tone="warm">{t("learn.assisted")}</Badge> : null}
@@ -621,7 +679,7 @@ function Summary({ view, qs, reload }: { view: SessionView; qs: PublicQ[]; reloa
 
       {ce && ceQ ? (
         <Card className="p-5 sm:p-8" data-testid="contrast">
-          <h2 className="text-[1.25rem] font-bold">{t("learn.compareTitle")}</h2>
+          <h2 className="text-[1.25rem] font-bold">{t(cards ? "cards.compareTitle" : "learn.compareTitle")}</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="rounded-[var(--radius-md)] bg-warm-soft p-4 text-warm">
               <p className="text-[0.8125rem] font-semibold uppercase tracking-wide">{t("learn.yourWay")}</p>
@@ -650,22 +708,23 @@ function Summary({ view, qs, reload }: { view: SessionView; qs: PublicQ[]; reloa
 
       <Card className="p-5 sm:p-8">
         <p className="eyebrow">{t("learn.nextStep")}</p>
-        <h2 className="mt-2 text-[1.375rem] font-bold">{t(`action.${round.nextAction}`)}</h2>
+        <h2 className="mt-2 text-[1.375rem] font-bold">{actionText}</h2>
         <div className="mt-3 rounded-[var(--radius-md)] bg-surface-2 px-4 py-3 ring-1 ring-line">
           <p className="text-[0.8125rem] font-semibold uppercase tracking-wide text-muted">{t("learn.why")}</p>
           <p className="prose-measure mt-1 text-ink" data-testid="reason">
             {reason}
           </p>
-          <p className="mt-2 text-[0.8125rem] text-subtle">{t("reason.rule", { version: round.ruleVersion })}</p>
+          <p className="mt-2 text-[0.8125rem] text-subtle">{t("home.basis", { a: round.correct, b: round.total })}</p>
+          {cards ? null : <p className="mt-1 text-[0.8125rem] text-subtle">{t("reason.rule", { version: round.ruleVersion })}</p>}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button size="lg" onClick={() => startNext({ variant: round.nextVariant, format: nextFormat })} disabled={busy} data-testid="next-action">
             {round.nextAction === "switch_format" ? <FormatIcon format={nextFormat} /> : <Repeat2 aria-hidden />}
-            {t(`action.${round.nextAction}`)}
+            {actionText}
             {round.nextAction === "switch_format" ? ` · ${tk(`format.${nextFormat}`)}` : ""}
           </Button>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.9375rem]">
+        <div className={cn("mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[0.9375rem]", cards && "hidden")}>
           <span className="text-muted">{t("format.switch")}:</span>
           {otherFormats.map((f) => (
             <button key={f} type="button" disabled={busy} onClick={() => startNext({ variant: round.nextVariant, format: f })} className="font-semibold text-brand hover:underline">

@@ -118,7 +118,7 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
         table={<Table head={["#", t("charts.sessions"), "Format", t("charts.rate")]} rows={tl.map((x) => [x.label, `${x.when} · ${x.topicTitle} (${x.kind === "review" ? t("charts.kindReview") : t("charts.kindNow")})`, fmtName(x.format), `${x.correct}/${x.total}`])} />}
       >
         <ResponsiveContainer>
-          <BarChart data={tl} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
+          <BarChart accessibilityLayer={false} data={tl} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="when" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} />
             <YAxis domain={[0, 100]} tick={AXIS} tickLine={false} axisLine={false} unit=" %" />
@@ -140,7 +140,7 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
         table={<Table head={["#", t("charts.sessions"), t("charts.minutes")]} rows={tl.map((x) => [x.label, `${x.when} · ${x.topicTitle}`, num(x.minutes)])} />}
       >
         <ResponsiveContainer>
-          <BarChart data={tl} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
+          <BarChart accessibilityLayer={false} data={tl} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="when" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} />
             <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
@@ -157,7 +157,7 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
         table={<Table head={["Format", t("charts.sessions"), t("charts.rate")]} rows={data.byFormat.map((f) => [fmtName(f.format), f.sessions, `${pct(f.rate)} (${f.correct}/${f.total})`])} />}
       >
         <ResponsiveContainer>
-          <BarChart data={data.byFormat.map((f) => ({ ...f, name: fmtName(f.format), ratePct: f.rate == null ? 0 : Math.round(f.rate * 100) }))} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
+          <BarChart accessibilityLayer={false} data={data.byFormat.map((f) => ({ ...f, name: fmtName(f.format), ratePct: f.rate == null ? 0 : Math.round(f.rate * 100) }))} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
             <CartesianGrid horizontal={false} stroke={GRID} />
             <XAxis type="number" domain={[0, 100]} tick={AXIS} tickLine={false} axisLine={false} unit=" %" />
             <YAxis type="category" dataKey="name" tick={AXIS} tickLine={false} axisLine={false} width={84} />
@@ -178,7 +178,7 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
         table={<Table head={["", t("profile.direct"), t("profile.later")]} rows={data.comparisons.map((c) => [c.topicTitle, `${pct(c.directMean)} (n=${c.directCount})`, `${pct(c.laterMean)} (n=${c.laterCount})`])} />}
       >
         <ResponsiveContainer>
-          <BarChart data={data.comparisons.map((c) => ({ name: c.topicTitle.length > 22 ? `${c.topicTitle.slice(0, 21)}…` : c.topicTitle, direct: c.directMean == null ? null : Math.round(c.directMean * 100), later: c.laterMean == null ? null : Math.round(c.laterMean * 100), dn: c.directCount, ln: c.laterCount }))} margin={{ top: 4, right: 4, bottom: 0, left: -16 }} barGap={2}>
+          <BarChart accessibilityLayer={false} data={data.comparisons.map((c) => ({ name: c.topicTitle.length > 22 ? `${c.topicTitle.slice(0, 21)}…` : c.topicTitle, direct: c.directMean == null ? null : Math.round(c.directMean * 100), later: c.laterMean == null ? null : Math.round(c.laterMean * 100), dn: c.directCount, ln: c.laterCount }))} margin={{ top: 4, right: 4, bottom: 0, left: -16 }} barGap={2}>
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="name" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} />
             <YAxis domain={[0, 100]} tick={AXIS} tickLine={false} axisLine={false} unit=" %" />
@@ -197,7 +197,7 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
         table={<Table head={["", "n"]} rows={data.help.map((h) => [tk(`charts.${h.kind}`), h.count])} />}
       >
         <ResponsiveContainer>
-          <BarChart data={data.help.map((h) => ({ ...h, name: tk(`charts.${h.kind}`) }))} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
+          <BarChart accessibilityLayer={false} data={data.help.map((h) => ({ ...h, name: tk(`charts.${h.kind}`) }))} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }}>
             <CartesianGrid horizontal={false} stroke={GRID} />
             <XAxis type="number" allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} />
             <YAxis type="category" dataKey="name" tick={AXIS} tickLine={false} axisLine={false} width={84} />
@@ -214,7 +214,7 @@ export function ProgressCharts({ data }: { data: ProgressData }) {
         table={<Table head={["1–5", "n", t("charts.rate")]} rows={data.calibration.map((c) => [c.confidence, c.n, pct(c.rate)])} />}
       >
         <ResponsiveContainer>
-          <BarChart data={data.calibration.map((c) => ({ ...c, name: String(c.confidence), ratePct: c.rate == null ? null : Math.round(c.rate * 100) }))} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
+          <BarChart accessibilityLayer={false} data={data.calibration.map((c) => ({ ...c, name: String(c.confidence), ratePct: c.rate == null ? null : Math.round(c.rate * 100) }))} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="name" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} />
             <YAxis domain={[0, 100]} tick={AXIS} tickLine={false} axisLine={false} unit=" %" />

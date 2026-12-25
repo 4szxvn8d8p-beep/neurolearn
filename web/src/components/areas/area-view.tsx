@@ -96,7 +96,7 @@ export function AreaView({ params }: { params: Promise<{ id: string }> }) {
             <div className="min-w-0">
               <h1 className="text-[1.75rem] font-bold leading-tight sm:text-[2rem]">{area.title}</h1>
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[0.9375rem] text-muted">
-                <Badge>{t(`kind.${area.kind}`)}</Badge>
+                <Badge>{t(area.examType ? `examType.${area.examType}` : `kind.${area.kind}`)}</Badge>
                 {area.isExample ? <Badge tone="warn">{t("areas.example")}</Badge> : null}
                 {area.examAt ? <span>{t("area.examCountdown", { when: `${date(area.examAt)} · ${relDays(area.examAt)}` })}</span> : null}
               </div>

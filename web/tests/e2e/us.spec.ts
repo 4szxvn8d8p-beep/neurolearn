@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { biologyPdf } from "../helpers/biology-pdf";
 import { noHorizontalOverflow } from "./helpers";
 
 /** US version: a first-time visitor without a saved language gets American English and US units. */
@@ -62,5 +63,48 @@ test("US: English by default, school levels, inches and feet from upload to feed
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/welcome");
   await expect(page.getByTestId("age-junior")).toBeVisible();
+  await noHorizontalOverflow(page);
+});
+
+test("own notes without AI: fill-in tasks, a mistake, the next step and progress", async ({ page }) => {
+  await page.goto("/areas");
+  await page.getByTestId("create-area").first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Title").fill("Biology");
+  await dialog.getByLabel("Kind of test").selectOption("unit_test");
+  await dialog.getByRole("button", { name: "Create learning area" }).click();
+  await page.waitForURL(/\/areas\/[0-9a-f-]{36}/);
+  await expect(page.getByText("Unit test", { exact: true })).toBeVisible();
+  await page.locator("#pdf-input").setInputFiles({ name: "Biology.pdf", mimeType: "application/pdf", buffer: Buffer.from(await biologyPdf()) });
+  await expect(page.getByText("Ready").first()).toBeVisible();
+  await page.getByRole("tab", { name: /Topics/ }).click();
+  await page.getByTestId("propose-topics").click();
+  const card = page.getByTestId("topic-card").first();
+  await card.getByTestId("confirm-topic").click();
+  await card.getByTestId("create-cloze").click();
+  await expect(card.getByText("8 fill-in tasks are ready.")).toBeVisible();
+  // the answers are not shown before practicing
+  await expect(card.getByText("(Correct answer according to the draft)")).toHaveCount(0);
+  await card.getByTestId("approve-all").click();
+  await card.getByTestId("start-topic").click();
+  await page.waitForURL(/\/learn\//);
+  await expect(page.getByText("Which word is missing?")).toBeVisible();
+  // question cards have no format choice
+  await expect(page.getByRole("radiogroup", { name: "Current format" })).toHaveCount(0);
+  for (let i = 1; i <= 5; i++) {
+    await expect(page.getByText(`Task ${i} of 5`).first()).toBeVisible();
+    await page.getByRole("radiogroup", { name: "Your answer" }).getByRole("radio").first().check();
+    await page.getByTestId("submit-answer").click();
+    await expect(page.getByTestId("feedback")).toBeVisible();
+    await expect(page.getByTestId("feedback").getByRole("link", { name: "Biology.pdf" })).toBeVisible();
+    if (i === 1) {
+      await page.getByTestId("remove-task").click();
+      await expect(page.getByText("The task will not come up again.")).toBeVisible();
+    }
+    await page.getByTestId("next-question").click();
+  }
+  await expect(page.getByTestId("summary")).toBeVisible();
+  await expect(page.getByTestId("summary")).toContainText("That is a first hint, not a verdict.");
+  await expect(page.getByTestId("next-review")).toBeVisible();
   await noHorizontalOverflow(page);
 });

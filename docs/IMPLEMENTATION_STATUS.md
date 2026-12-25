@@ -5,7 +5,7 @@
 ## Aktueller Stand
 - Datum: 2026-12-25 · Code auf Branch `main`, veröffentlichte Browser-Version auf Branch `gh-pages` (https://4szxvn8d8p-beep.github.io/neurolearn/)
 - **Alle Arbeitsaufträge 01–12 umgesetzt.** Lint, Typecheck, Unit-/Integrationstests, E2E und Build sind grün (siehe unten).
-- Offen bleibt nur der manuelle Test mit einem echten Ollama-Modell (in dieser Umgebung nicht installiert).
+- Offen: manueller Test mit einem echten Modell (WebGPU im Browser oder Ollama; beides fehlt in dieser Umgebung) und mit einem Screenreader.
 
 ## Bestandsaufnahme (Auftrag 01)
 - Node v24.16.0, npm 11, 4 Kerne / 16 GB, Playwright-Chromium vorhanden.
@@ -50,6 +50,13 @@
 32. Altersstufe beim ersten Start (Wunsch Owner 2026-12-21: «auch für Jüngere, beim Öffnen nach Level/Alter fragen, Eintrittstest danach richten»): Willkommen in zwei Schritten, zuerst «Wie alt bist du?» mit 8–11 / 12–14 / 15–18 Jahren. Gespeichert wird nur die Stufe (`profile.age_group`, Migration `0002_age_group`), änderbar in den Einstellungen. Regeln in `domain/learning/age.ts`: junior 3 direkte Fragen (ohne «Was kam nicht vor?»), 3 Antwortoptionen, 75 s Lernzeit, kleine Rechnungen, Gesichter statt Zahlen bei «Wie sicher?»; middle = bisheriger Test; senior 45 s Lernzeit, 40 s Pause mit Plus/Minus. Die Stufe wird pro Lauf gespeichert (`profile_runs.age_group`), alte Läufe gelten als middle. Für 8–11: einfachere Texte (`i18n/junior.ts`, DE/EN/FR), grössere Schrift und rundere Formen (`html[data-age=junior]`), Neo im Chat spricht einfacher.
 33. Browser-Version für GitHub Pages (Entscheid Owner 2026-12-21: «als GitHub Page haben», volle App im Browser). Statischer Export (`NEUROLEARN_STATIC=1`, Basis `/neurolearn`, ohne Cache Components) plus Service Worker `web/sw/entry.ts`, der dieselben Route Handler und Dienste ausführt. Ersatzmodule: better-sqlite3 → offizielles SQLite-WASM 3.55 (FTS5/Trigram geprüft; sql.js hat kein FTS5), node:fs → RAM + IndexedDB, node:path/crypto (synchrones SHA-256), next/server. Seiten mit IDs als Hülle `_`, IDs aus der Adresse (`src/lib/route-params.ts`). `BrowserGate` startet den Service Worker und zeigt Lade-/Fehlerzustand (DE/EN/FR). Veröffentlichung per `npm run deploy:pages` auf den Branch `gh-pages`. Die Server-Version bleibt unverändert.
 34. US-Version (Entscheid Owner 2026-12-25). Amerikanisches Englisch ist Standardsprache (`DEFAULT_LOCALE` in `i18n/index.ts`), DE/FR bleiben wählbar; eine gespeicherte Sprachwahl gilt weiter. Die drei Stufen heissen Elementary School (Grades 3–5), Middle School (6–8) und High School (9–12); gespeichert werden weiterhin `junior`/`middle`/`senior` (keine Migration), der Test pro Stufe ist unverändert. `scale.ts` rechnet zusätzlich in Inches, Feet und Miles: Das Einheitensystem kommt aus der Quelle, metrische PDFs bleiben metrisch. Eine Angabe wie «1 inch = 2,000 feet» reicht ohne Verhältnis; gerundete US-Angaben bis 3 % gelten nicht als Widerspruch. Zahleneingabe je Sprache (`8,000` = achttausend auf Englisch). Beispielblatt `fixtures/Map-Scale.pdf` (erzeugt mit `scripts/make-map-scale-pdf.mjs`), die Demo nutzt es; `Massstab.pdf` bleibt für die deutschen Tests. Die deutsche E2E-Suite wählt Deutsch vorab, `tests/e2e/us.spec.ts` prüft den US-Start.
+35. Produktoptimierung (Auftrag Owner 2026-12-25):
+    - **Aufgaben ohne KI:** `domain/practice/cloze.ts` erstellt Lückentexte aus vollständigen Sätzen der Themenseiten (Satz und Antwort wörtlich, falsche Optionen aus demselben Material, deterministisch). Gleicher Ablauf wie KI-Entwürfe: prüfen oder alle übernehmen, unklare Aufgaben beim Üben entfernen. `items.origin` unterscheidet `cloze`/`model` (Migration `0003`). Auswahl der nächsten Karten in `domain/practice/select.ts` (falsch oder mit Hilfe gelöst zuerst, danach neue, danach am längsten nicht gesehene).
+    - **Formatvergleich nur, wo es Formate gibt:** Fragekarten sehen in jedem Format gleich aus. Sie haben keine Formatwahl, zählen nicht im Formatvergleich, und statt «andere Darstellung» folgt «offene Aufgaben wiederholen» (`below_80_cards`). Die Referenzregel `decide()` ist unverändert.
+    - **Nächster Schritt über alle Themen:** nach einer guten Runde führt «Heute» zum Thema, dessen Fehler am längsten offen sind (`recommend()`), mit Begründung und Datengrundlage.
+    - **Speichern im Browser:** fehlgeschlagene Schreibvorgänge werden wiederholt und angezeigt, eine Transaktion pro Speicherung, Daten werden erst nach der Aktivierung eines neuen Service Workers gelesen (vorher konnte ein Update neuere Daten überschreiben). Sicherung als Datei unter Einstellungen (`sw/backup.ts`).
+    - **PDF.js 6.5** wegen GHSA-hq66-cqwq-w95j. Sieben ungenutzte Pakete entfernt.
+    - US-Prüfungsarten (Quiz, Unit test, Midterm, Final, AP Exam nur High School) und Fächervorschläge.
 
 ## Arbeitspakete
 - [x] 01 Bestand prüfen
@@ -69,20 +76,20 @@
 - keine bekannt
 
 ## Durchgeführte Tests
-Letzter vollständiger Lauf am 2026-12-21:
+Letzter vollständiger Lauf am 2026-12-25:
 - `node --test reference/decision.test.mjs` → 17/17
-- Vitest (`npm test`) → 14 Dateien, 81/81 (inkl. i18n-Parität, Pluralformen, Fehlermeldungen, Prompt-Injection)
-- `npm run test:e2e` → 13/13 (Playwright, Chromium)
-- `npm run lint`, `npm run typecheck` → fehlerfrei; `npm run build` zuletzt 2026-12-20 fehlerfrei (seit Gamification/Neo nicht erneut, weil der Dev-Server läuft)
-- Demo-Modus im Browser geprüft: Beispielbereich, 4 vorbereitete Einheiten, Demo-Uhr «+25 h», fällige Wiederholung, keine Konsolenfehler
-- Produktions-Smoke-Test (`next start`): Upload 202, Coach «4 cm» → 1 000 m mit Beleg Seite 1
-- Manueller Browser-Durchlauf per Playwright-Skript: Onboarding → Bereich → Upload → Themen → Coach → Lerneinheit mit sicherem Fehler → Vergleich → Heute → Profil; 390 px ohne Überlauf
+- Vitest → 26 Dateien, 202/202
+- `npm run test:e2e` → 17/17 (Server-Version, Chromium)
+- `npm run test:e2e:static` → 19/19 (Browser-Version: zusätzlich erzwungenes Neuladen, fehlgeschlagenes Speichern, Sicherung)
+- `npm run lint`, `npm run typecheck`, `npm run build`, `npm run build:pages` → fehlerfrei
+- axe (WCAG A/AA und Best Practices) auf Formular, Bereich, Themen, Aufgabe, Rückmeldung, Zusammenfassung, Heute, Profil, Einstellungen, Nicht-gefunden-Seite
+- Nicht geprüft: echtes Sprachmodell (kein WebGPU hier), Firefox und Safari, Screenreader
 
 ## Manuelle Schritte
+- Browser-KI in Chrome oder Edge mit Grafikkarte laden und Coach, Themenvorschläge und Aufgabenentwürfe durchspielen.
 - Ollama installieren, `ollama pull qwen3:4b` (die App erkennt das Modell ohne Neustart) und Coach, Themenvorschläge und Aufgabenentwürfe einmal mit echtem Modell durchspielen.
 - Screenreader-Test (NVDA/VoiceOver).
 - `docs/Beitraege.md`: Felder «[selbst ergänzen]» ausfüllen.
-- Änderungen prüfen und committen (der Agent hat nichts committet).
 
 ## Nächster Arbeitsschritt
 **Gamification + Maskottchen «Neo» + visuelle Überarbeitung (Benutzerwunsch, 2026-12-20/21): fertig.**

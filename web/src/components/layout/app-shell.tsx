@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { LanguageSwitch } from "./language-switch";
 import { useStatus } from "./status";
 import { DemoBar } from "./demo-bar";
+import { SaveWarning } from "./save-warning";
 import { ModelPill } from "./model-pill";
 import { GameChip, CelebrationLayer } from "@/components/game/game-ui";
 import { useGame } from "@/components/game/game-provider";
@@ -117,6 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <HeaderWave />
       </header>
+      <SaveWarning />
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-36 pt-8 focus:outline-none sm:px-6 sm:pt-10 md:pb-28">
         {children}
       </main>

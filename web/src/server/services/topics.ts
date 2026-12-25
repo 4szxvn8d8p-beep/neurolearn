@@ -10,7 +10,9 @@ import { generateStructured } from "../ai/structured";
 import { selectedChunks, type Hit } from "../search/retrieve";
 import { verifyEvidence } from "../evidence/verify";
 import { parseScaleFacts } from "@/domain/learning";
+import { clozeDrafts } from "@/domain/practice/cloze";
 import { INTL } from "@/i18n";
+import { textLang } from "@/lib/text-lang";
 import { getArea, touchArea } from "./areas";
 
 type Locale = "de" | "en" | "fr";
@@ -294,6 +296,41 @@ export async function draftItems(topicId: string, locale: Locale) {
     created++;
   }
   return { created, rejected };
+}
+
+/**
+ * Fill-in tasks without a language model: complete sentences from the topic's source
+ * passages with one missing term. They are drafts like the model's and need approval.
+ */
+export function draftClozeItems(topicId: string) {
+  const t = getTopic(topicId);
+  const src = topicSourcesDetail(topicId);
+  if (!src.length) throw new AppError("source_required", 409);
+  const db = getDb();
+  const known = db.select({ quote: items.quote }).from(items).where(eq(items.topicId, topicId)).all();
+  const drafts = clozeDrafts(
+    src.map((s) => ({ chunkId: s.chunkId, text: s.body })),
+    { language: textLang(src.map((s) => s.body).join(" ")), skip: known.map((k) => k.quote) },
+  );
+  const hits: Hit[] = src.map((s) => ({ ...s, score: 0 }));
+  let created = 0;
+  db.transaction((tx) => {
+    for (const d of drafts) {
+      // same check as for model output: the sentence must stand in the source
+      const v = verifyEvidence([{ chunkId: d.chunkId, quote: d.quote }], hits);
+      if (!v.ok) continue;
+      tx.insert(items)
+        .values({ id: newId(), topicId: t.id, prompt: d.prompt, options: d.options, answerIndex: d.answerIndex, chunkId: d.chunkId, quote: d.quote, status: "draft", origin: "cloze", createdAt: now() + created })
+        .run();
+      created++;
+    }
+  });
+  return { created, rejected: drafts.length - created };
+}
+
+export function approveDrafts(topicId: string): number {
+  getTopic(topicId);
+  return getDb().update(items).set({ status: "approved" }).where(and(eq(items.topicId, topicId), eq(items.status, "draft"))).run().changes;
 }
 
 export function listItems(topicId: string) {

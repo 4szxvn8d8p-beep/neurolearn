@@ -1,3 +1,5 @@
+import { reportSaveState } from "./browser-storage";
+
 /** Browser-side JSON client for the local API. Errors carry code, messageKey and field errors. */
 export class ApiError extends Error {
   constructor(
@@ -26,6 +28,7 @@ export async function api<T>(url: string, init: { method?: string; json?: unknow
     if ((e as Error).name === "AbortError") throw e;
     throw new ApiError(0, "network", "error.network", undefined, {}, true);
   }
+  reportSaveState(res.headers.get("x-neurolearn-unsaved"));
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const { code = "generic", messageKey = "error.generic", fieldErrors, retryable = false, ...extra } = data as Record<string, unknown>;
@@ -43,6 +46,7 @@ export function uploadWithProgress<T>(url: string, form: FormData, onProgress: (
       if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
     };
     xhr.onload = () => {
+      reportSaveState(xhr.getResponseHeader("x-neurolearn-unsaved"));
       let data: Record<string, unknown> = {};
       try {
         data = JSON.parse(xhr.responseText);

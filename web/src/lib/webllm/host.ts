@@ -16,6 +16,8 @@ export type HostState = {
   phase: HostPhase;
   /** 0–1 while loading */
   progress: number;
+  /** what happens while loading */
+  stage: LoadStage | null;
   /** model variant that fits this device */
   model: BrowserModelId;
   /** technical message of the last failure, shown to help with support */
@@ -24,11 +26,13 @@ export type HostState = {
   errorKind: ErrorKind | null;
 };
 
+export type LoadStage = "download" | "cache" | "gpu";
+
 export type ErrorKind = "storage" | "gpu" | "network" | "other";
 
 type Job = { id: string; messages: Array<{ role: "system" | "user" | "assistant"; content: string }>; jsonSchema: Record<string, unknown> };
 
-let state: HostState = { phase: "off", progress: 0, model: BROWSER_MODEL, error: null, errorKind: null };
+let state: HostState = { phase: "off", progress: 0, stage: null, model: BROWSER_MODEL, error: null, errorKind: null };
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<HostState>) {
@@ -42,7 +46,7 @@ export function subscribe(l: () => void) {
   return () => listeners.delete(l);
 }
 export const getState = () => state;
-const SERVER_STATE: HostState = { phase: "off", progress: 0, model: BROWSER_MODEL, error: null, errorKind: null };
+const SERVER_STATE: HostState = { phase: "off", progress: 0, stage: null, model: BROWSER_MODEL, error: null, errorKind: null };
 export const getServerState = () => SERVER_STATE;
 
 let running = false;
@@ -112,8 +116,15 @@ async function runJob(job: Job) {
     });
     const content = reply.choices[0]?.message?.content ?? "";
     await post("/api/ai/bridge/result", { id: job.id, content });
-  } catch {
-    await post("/api/ai/bridge/result", { id: job.id, error: "invalid_output" }).catch(() => {});
+  } catch (e) {
+    const message = describe(e);
+    const lost = isEngineLost(message);
+    await post("/api/ai/bridge/result", { id: job.id, error: lost ? "offline" : "invalid_output" }).catch(() => {});
+    // the GPU took the model away (sleep, driver reset, too little memory): say so instead of failing every question
+    if (lost) {
+      dropEngine();
+      set({ phase: "error", progress: 0, stage: null, error: message, errorKind: "gpu" });
+    }
   }
 }
 
@@ -157,6 +168,25 @@ export function classifyLoadError(message: string): ErrorKind {
   return "other";
 }
 
+/** The engine cannot answer any more, as opposed to one unusable reply. */
+export function isEngineLost(message: string): boolean {
+  return /device (was |is )?(lost|destroyed)|gpudevice|devicelost|out of memory|context lost|already been disposed|not loaded|notloaded/i.test(message);
+}
+
+/** Loading step from WebLLM's progress text; unknown texts keep the last step. */
+export function loadStage(text: string): LoadStage | null {
+  if (/shader|gpu/i.test(text)) return "gpu";
+  if (/from cache/i.test(text)) return "cache";
+  if (/fetch|download/i.test(text)) return "download";
+  return null;
+}
+
+function dropEngine() {
+  worker?.terminate();
+  worker = null;
+  engine = null;
+}
+
 /** Free browser storage in bytes, or null when the browser does not tell. */
 async function freeStorage(): Promise<number | null> {
   try {
@@ -165,6 +195,17 @@ async function freeStorage(): Promise<number | null> {
     return e.quota - (e.usage ?? 0);
   } catch {
     return null;
+  }
+}
+
+/** The large WebLLM library is only loaded when there is a model store at all. */
+async function isDownloaded(model: BrowserModelId): Promise<boolean> {
+  try {
+    if (!(await caches.has("webllm/model"))) return false;
+    const { hasModelInCache } = await import("@mlc-ai/web-llm");
+    return await hasModelInCache(model);
+  } catch {
+    return false;
   }
 }
 
@@ -180,8 +221,7 @@ export function startHost() {
       set({ phase: "unsupported" });
     } else {
       set({ model: pickBrowserModel(support.f16) });
-      const { hasModelInCache } = await import("@mlc-ai/web-llm");
-      const cached = await hasModelInCache(state.model).catch(() => false);
+      const cached = await isDownloaded(state.model);
       if (cached) void loadModel();
       else set({ phase: "needs_download" });
     }
@@ -202,7 +242,7 @@ export function startHost() {
 /** Downloads (first time) or loads the model from the cache. */
 export async function loadModel() {
   if (engine || state.phase === "loading" || state.phase === "unsupported" || state.phase === "standby") return;
-  set({ phase: "loading", progress: 0, error: null, errorKind: null });
+  set({ phase: "loading", progress: 0, stage: null, error: null, errorKind: null });
   try {
     // ask the browser to keep the model (less risk of eviction); ignored where unsupported
     await navigator.storage?.persist?.().catch(() => false);
@@ -216,15 +256,13 @@ export async function loadModel() {
     worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     engine = await CreateWebWorkerMLCEngine(worker, state.model, {
       initProgressCallback: (r) => {
-        if (state.phase === "loading") set({ progress: Math.max(0, Math.min(1, r.progress)) });
+        if (state.phase === "loading") set({ progress: Math.max(0, Math.min(1, r.progress)), stage: loadStage(r.text) ?? state.stage });
       },
     });
     set({ phase: "ready", progress: 1 });
   } catch (e) {
     console.error("[webllm] load failed", e);
-    worker?.terminate();
-    worker = null;
-    engine = null;
+    dropEngine();
     const error = describe(e);
     set({ phase: "error", error, errorKind: classifyLoadError(error) });
   }

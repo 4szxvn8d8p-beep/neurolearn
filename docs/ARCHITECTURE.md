@@ -67,10 +67,11 @@ Dienste, Domain, Retrieval, Belegprüfung, AIProvider  (unverändert)
    └── PDF.js         läuft im Service Worker ohne eigenen Worker
 ```
 
-- **Daten** bleiben in IndexedDB dieses Browsers (Datenbank-Abbild + hochgeladene PDFs). Gespeichert wird nach jeder Anfrage, die etwas geändert hat. Kein Austausch zwischen Geräten oder Browsern; «Website-Daten löschen» löscht den Lernstand.
+- **Daten** bleiben in IndexedDB dieses Browsers (Datenbank-Abbild + hochgeladene PDFs). Gespeichert wird nach jeder Anfrage, die etwas geändert hat, in einer Transaktion. Schlägt das fehl (z. B. Speicher voll), trägt die Antwort `x-neurolearn-unsaved`, die Seite zeigt eine Warnung, und die nächste Anfrage versucht es erneut. Die Daten liest der Service Worker erst mit der ersten Anfrage nach der Aktivierung. Kein automatischer Austausch zwischen Geräten oder Browsern; «Website-Daten löschen» löscht den Lernstand.
+- **Sicherung** (`/api/backup`, nur hier): GET liefert eine Datei mit Datenbank und PDFs, POST ersetzt den Bestand. Pfade, Grössen, Integrität und Migrationsstand werden vorher geprüft (`sw/backup.ts`).
 - **KI**: Die Prompts baut weiterhin der «Server» (jetzt der Service Worker), die Seite führt nur WebLLM über `/api/ai/bridge` aus. Ollama ist von der GitHub Page aus nur erreichbar, wenn Ollama diese Herkunft erlaubt (`OLLAMA_ORIGINS`).
 - **Seiten mit IDs** (`/areas/[id]` usw.) werden einmal mit dem Platzhalter `_` exportiert. Der Service Worker liefert diese Hülle für jede echte ID aus, die Komponenten lesen die IDs aus der Adresse (`src/lib/route-params.ts`).
-- **Erster Besuch**: `BrowserGate` registriert den Service Worker und lädt die Seite einmal neu, damit alle Anfragen über ihn laufen.
+- **Erster Besuch**: `BrowserGate` registriert den Service Worker, der die Seite übernimmt. Nur Direktlinks auf Unterseiten werden einmal neu geladen. Nach 60 Sekunden ohne Antwort erscheint eine Fehlermeldung statt endlosem Laden.
 - Die Host/Origin-Prüfung bleibt aktiv; der Service Worker setzt den eigenen Host als erlaubt. Fremde Seiten erreichen ihn nicht, weil ein Service Worker nur Anfragen seiner eigenen Seiten sieht.
 - Befehle (in `web/`): `npm run build:pages` (Build nach `.next-static`), `npm run preview:pages` (lokal wie GitHub Pages unter `http://127.0.0.1:4100/neurolearn/`), `npm run test:e2e:static` (E2E gegen die Browser-Version), `npm run deploy:pages` (Build und Push auf den Branch `gh-pages`).
 - Die lokale Server-Version (`npm run dev`) ist unverändert und bleibt der Standard für die Entwicklung.

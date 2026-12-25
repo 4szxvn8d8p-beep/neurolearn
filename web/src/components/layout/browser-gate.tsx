@@ -64,11 +64,26 @@ async function start(): Promise<State> {
   const sw = navigator.serviceWorker;
   if (sw.controller) return "ready";
   const claimed = new Promise<void>((resolve) => sw.addEventListener("controllerchange", () => resolve(), { once: true }));
-  await sw.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` });
-  await claimed;
+  const registration = await sw.register(`${BASE_PATH}/sw.js`, { scope: `${BASE_PATH}/` });
+  // after a forced reload the worker is already active but does not control this page: ask it to
+  registration.active?.postMessage("claim");
+  if (!(await within(claimed, START_TIMEOUT_MS))) return "failed";
   if (Object.keys(paramsFromPath(window.location.pathname)).length > 0) {
     window.location.reload();
     return "starting";
   }
   return "ready";
+}
+
+/** Generous for slow connections (the worker is about 1 MB compressed), but never endless. */
+const START_TIMEOUT_MS = 60_000;
+
+function within(p: Promise<void>, ms: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const id = setTimeout(() => resolve(false), ms);
+    void p.then(() => {
+      clearTimeout(id);
+      resolve(true);
+    });
+  });
 }

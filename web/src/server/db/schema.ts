@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { EXAM_TYPES } from "../../domain/exam";
 
 /**
  * Data model (spec page 7). Times are stored as UTC epoch milliseconds.
@@ -71,6 +72,8 @@ export const areas = sqliteTable("areas", {
   title: text("title").notNull(),
   description: text("description"),
   examAt: integer("exam_at"),
+  /** only for kind "exam": quiz, unit test, midterm, … (null = not stated) */
+  examType: text("exam_type", { enum: EXAM_TYPES }),
   state: text("state", { enum: ["active", "deleting"] }).notNull().default("active"),
   isExample: integer("is_example", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at").notNull(),
@@ -154,7 +157,7 @@ export const topicSources = sqliteTable(
   (t) => [primaryKey({ columns: [t.topicId, t.chunkId] })],
 );
 
-/** Model-drafted quiz items: unusable until the learner approves them. */
+/** Quiz items (fill-in tasks from the source or model drafts): unusable until the learner approves them. */
 export const items = sqliteTable("items", {
   id: text("id").primaryKey(),
   topicId: text("topic_id")
@@ -168,6 +171,8 @@ export const items = sqliteTable("items", {
     .references(() => chunks.id, { onDelete: "cascade" }),
   quote: text("quote").notNull(),
   status: text("status", { enum: ["draft", "approved", "rejected"] }).notNull().default("draft"),
+  /** cloze = built by rules from a source sentence, model = drafted by the language model */
+  origin: text("origin", { enum: ["model", "cloze"] }).notNull().default("model"),
   createdAt: integer("created_at").notNull(),
 });
 

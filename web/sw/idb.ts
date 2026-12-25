@@ -14,6 +14,10 @@ function open(): Promise<IDBDatabase> {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+  // a failed open must not block every later try
+  dbp.catch(() => {
+    dbp = null;
+  });
   return dbp;
 }
 
@@ -25,15 +29,12 @@ function done(tx: IDBTransaction): Promise<void> {
   });
 }
 
-export async function idbPut(store: Store, key: string, value: unknown) {
+/** Writes and deletes in one transaction: either everything is saved or nothing. */
+export async function idbApply(store: Store, put: Array<[key: string, value: unknown]>, del: string[]) {
   const tx = (await open()).transaction(store, "readwrite");
-  tx.objectStore(store).put(value, key);
-  await done(tx);
-}
-
-export async function idbDelete(store: Store, key: string) {
-  const tx = (await open()).transaction(store, "readwrite");
-  tx.objectStore(store).delete(key);
+  const os = tx.objectStore(store);
+  for (const k of del) os.delete(k);
+  for (const [k, v] of put) os.put(v, k);
   await done(tx);
 }
 
@@ -53,12 +54,4 @@ export async function idbGetAll<T>(store: Store): Promise<{ key: string; value: 
     }),
   ]);
   return keys.map((k, i) => ({ key: String(k), value: values[i] }));
-}
-
-/** Deletes everything (used by "Alle Daten löschen" in the browser version). */
-export async function idbClear() {
-  const db = await open();
-  const tx = db.transaction([...STORES], "readwrite");
-  for (const s of STORES) tx.objectStore(s).clear();
-  await done(tx);
 }

@@ -5,6 +5,8 @@ import { useRef, useState } from "react";
 import { CircleAlert, FileText, FileUp, Info, Loader2, Trash2, TriangleAlert } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
 import { api, ApiError, uploadWithProgress } from "@/lib/api";
+import { IS_STATIC } from "@/lib/base-path";
+import { protectStorage } from "@/lib/browser-storage";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -47,8 +49,10 @@ export function MaterialTab({ areaId, documents, onChange }: { areaId: string; d
       const res = await uploadWithProgress<UploadResult>(`/api/areas/${areaId}/documents`, form, (p) =>
         setUpload((u) => (u ? { ...u, progress: p, phase: p >= 100 ? "processing" : "uploading" } : u)),
       );
+      // now there is something to lose: ask the browser to keep the site data
+      if (IS_STATIC) void protectStorage();
       if (res.data.duplicate) setNotice(t("docs.duplicate", { name: res.data.document.originalName }));
-      else toast(t("docs.imported", { name: res.data.document.originalName, pages: res.data.document.pageCount ?? 0 }));
+      else toast(t("docs.imported", { name: res.data.document.originalName, n: res.data.document.pageCount ?? 0 }));
       onChange();
     } catch (e) {
       if (e instanceof ApiError) setError({ key: e.messageKey, extra: e.extra as Record<string, string | number> });

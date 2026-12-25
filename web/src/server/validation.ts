@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE } from "@/i18n";
 import { z } from "zod";
+import { EXAM_TYPES } from "@/domain/exam";
 
 /** Server-side input validation for all API routes. Messages are i18n keys. */
 
@@ -10,6 +11,7 @@ export const AreaCreate = z.object({
   kind: z.enum(["subject", "topic", "exam"], { message: "error.kind_invalid" }),
   description: z.string().trim().max(500, "error.too_long").optional().nullable(),
   examAt: z.iso.date({ message: "error.date_invalid" }).optional().nullable(),
+  examType: z.enum(EXAM_TYPES).optional().nullable(),
 });
 
 export const AreaPatch = z
@@ -18,6 +20,7 @@ export const AreaPatch = z
     kind: z.enum(["subject", "topic", "exam"]).optional(),
     description: z.string().trim().max(500, "error.too_long").optional().nullable(),
     examAt: z.iso.date({ message: "error.date_invalid" }).optional().nullable(),
+    examType: z.enum(EXAM_TYPES).optional().nullable(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: "error.empty_patch" });
 
@@ -31,6 +34,14 @@ export const TopicProposalRequest = z.object({
   documentIds: z.array(z.uuid()).max(50).optional(),
   locale: z.enum(["de", "en", "fr"]).default(DEFAULT_LOCALE),
 });
+
+/** "model" needs the language model, "cloze" builds fill-in tasks from source sentences. */
+export const ItemDraftRequest = z.object({
+  locale: z.enum(["de", "en", "fr"]).default(DEFAULT_LOCALE),
+  method: z.enum(["model", "cloze"]).default("model"),
+});
+
+export const ItemsApprove = z.object({ status: z.literal("approved") });
 
 export const ItemPatch = z.object({ status: z.enum(["approved", "rejected"]) });
 

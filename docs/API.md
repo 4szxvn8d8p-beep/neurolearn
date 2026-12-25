@@ -20,7 +20,7 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON (Upload: `multipart/form-da
 ## Lernbereiche und Material
 | Methode | Pfad | Beschreibung |
 |---|---|---|
-| GET / POST | `/areas` | Liste / anlegen `{title, kind, description?, examAt?}` → 201 |
+| GET / POST | `/areas` | Liste / anlegen `{title, kind, description?, examAt?, examType?}` → 201 |
 | GET / PATCH / DELETE | `/areas/{id}` | Detail mit Dokumenten, Themen, Wiederholungen / ändern / löschen `{confirm:true}` |
 | GET / POST | `/areas/{id}/documents` | Liste / PDF hochladen (Feld `file`) → 202, Duplikat → 200 `{duplicate:true}` |
 | GET / PATCH / DELETE | `/documents/{id}` | Seiten mit Text / Seitenwahl `{selected:number[]}` / löschen |
@@ -35,7 +35,8 @@ Alle Endpunkte liegen unter `/api` und sprechen JSON (Upload: `multipart/form-da
 | GET / POST | `/areas/{id}/topics` | Liste / Vorschläge erzeugen `{locale, documentIds?}` → `{created, warnings, modelNotice, topics}` |
 | POST | `/areas/{id}/topics/manual` | `{title, goal, pages:[{documentId,pageNo}]}` |
 | PATCH / DELETE | `/topics/{id}` | Titel, Ziel, Status `confirmed`, Seiten / löschen |
-| GET / POST | `/topics/{id}/items` | KI-Aufgabenentwürfe auflisten / erzeugen (nur mit Modell, Belege geprüft) |
+| GET / POST | `/topics/{id}/items` | Aufgabenentwürfe auflisten / erzeugen: `{method: "cloze"}` Lückentexte ohne Modell, `{method: "model"}` (Standard) mit Modell; Belege geprüft |
+| PATCH | `/topics/{id}/items` | `{status: "approved"}` gibt alle offenen Entwürfe frei |
 | PATCH | `/items/{id}` | `{status: approved|rejected}` |
 
 ## Lernen

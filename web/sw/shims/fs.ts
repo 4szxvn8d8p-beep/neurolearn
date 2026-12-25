@@ -6,7 +6,7 @@
  * and never persisted.
  */
 import { Buffer } from "buffer";
-import { idbDelete, idbGetAll, idbPut } from "../idb";
+import { idbApply, idbGetAll } from "../idb";
 
 const files = new Map<string, Uint8Array>();
 const dirs = new Set<string>(["/"]);
@@ -45,17 +45,33 @@ export async function loadPersisted() {
   }
 }
 
-/** Writes changed and deleted files to IndexedDB. */
+/**
+ * Writes changed and deleted files to IndexedDB. A file only counts as saved after
+ * the transaction is complete: when it fails (e.g. storage full), the next call
+ * tries again with everything that is still open.
+ */
 export async function flushPersisted() {
-  const put = [...dirty];
-  const del = [...removed];
-  dirty.clear();
-  removed.clear();
-  for (const p of del) await idbDelete("files", p);
-  for (const p of put) {
+  if (!dirty.size && !removed.size) return;
+  const put = [...dirty].flatMap((p): Array<[string, Uint8Array]> => {
     const v = files.get(p);
-    if (v) await idbPut("files", p, v);
-  }
+    return v ? [[p, v]] : [];
+  });
+  const del = [...removed];
+  await idbApply("files", put, del);
+  // unchanged since the write started → saved; newer versions stay marked
+  for (const [p, v] of put) if (files.get(p) === v) dirty.delete(p);
+  for (const p of del) if (!files.has(p)) removed.delete(p);
+}
+
+/** All files that belong to the learner (no bundled files). */
+export function persistentFiles(): Array<{ path: string; bytes: Uint8Array }> {
+  return [...files].filter(([p]) => !readOnly.has(p)).map(([path, bytes]) => ({ path, bytes }));
+}
+
+/** Swaps the learner's files for another set (restore of a backup). */
+export function replacePersistentFiles(next: Array<{ path: string; bytes: Uint8Array }>) {
+  for (const { path } of persistentFiles()) rmSync(path);
+  for (const f of next) writeFileSync(f.path, f.bytes);
 }
 
 /** Direct access for the SQLite shim (no Buffer copy). */

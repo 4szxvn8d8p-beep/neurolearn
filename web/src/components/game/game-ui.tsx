@@ -117,6 +117,7 @@ export function WeekDots({ game }: { game: GameData }) {
               "grid size-8 place-items-center rounded-full border-2 text-[0.75rem] font-bold",
               on ? "border-hint bg-hint text-white" : i === game.week.todayIndex ? "border-ink/40 text-ink" : "border-line-strong text-subtle",
             )}
+            role="img"
             aria-label={on ? t("game.dayLearned", { day: names[i] }) : t("game.dayOpen", { day: names[i] })}
           >
             {on ? <Check className="size-4" aria-hidden /> : null}

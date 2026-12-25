@@ -128,7 +128,8 @@ export function ProfileView() {
     p.habits ? [t("profile.habits"), tk(`habit.${p.habits}`)] : null,
   ].filter(Boolean) as string[][];
   const pd = progress.data;
-  const recs = pd?.comparisons ?? [];
+  // topics with question cards look the same in every format: nothing to compare
+  const recs = (pd?.comparisons ?? []).filter((r) => !r.cards);
 
   return (
     <div className="space-y-6">

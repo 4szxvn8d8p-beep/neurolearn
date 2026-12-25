@@ -16,16 +16,18 @@ export class PdfReadError extends Error {}
 
 export async function extractPdf(bytes: Uint8Array, maxPages: number): Promise<{ pageCount: number; pages: ExtractedPage[] }> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(bytes),
+    disableFontFace: true,
+    useSystemFonts: false,
+    enableXfa: false,
+    verbosity: 0,
+  });
   let doc;
   try {
-    doc = await pdfjs.getDocument({
-      data: new Uint8Array(bytes),
-      disableFontFace: true,
-      useSystemFonts: false,
-      enableXfa: false,
-      verbosity: 0,
-    }).promise;
+    doc = await task.promise;
   } catch (e) {
+    await task.destroy();
     const name = e instanceof Error ? e.name : "";
     // log only the error type, never document content
     console.warn(`[import] PDF.js could not open the file: ${name || "unknown error"}${e instanceof Error ? ` (${e.message.slice(0, 120)})` : ""}`);
@@ -45,7 +47,7 @@ export async function extractPdf(bytes: Uint8Array, maxPages: number): Promise<{
     }
     return { pageCount, pages };
   } finally {
-    await doc.destroy();
+    await task.destroy();
   }
 }
 

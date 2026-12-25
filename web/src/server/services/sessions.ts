@@ -23,6 +23,7 @@ import {
 } from "@/domain/learning";
 import { getTopic, topicSourcesDetail } from "./topics";
 import { scaleSentence } from "./coach";
+import { pickItems, type ItemHistory } from "@/domain/practice/select";
 import { latestStartFormat } from "./profile";
 import { measuredPreference } from "./progress";
 
@@ -69,20 +70,40 @@ function buildScaleQuestions(topicId: string, variant: Variant, seed: number): {
   return { built, facts: src.facts };
 }
 
-function buildItemQuestions(topicId: string, seed: number): Built[] {
+/** Last own answer per question card of a topic. */
+function itemHistory(topicId: string): Map<string, ItemHistory> {
+  const rows = getDb()
+    .select({ pub: questions.public, correct: attempts.correct, assisted: attempts.assisted, at: attempts.createdAt })
+    .from(attempts)
+    .innerJoin(questions, eq(questions.id, attempts.questionId))
+    .innerJoin(sessions, eq(sessions.id, questions.sessionId))
+    .where(and(eq(sessions.topicId, topicId), eq(questions.kind, "item")))
+    .orderBy(asc(attempts.createdAt))
+    .all();
+  const out = new Map<string, ItemHistory>();
+  for (const r of rows) if (typeof r.pub.itemId === "string") out.set(r.pub.itemId, { lastAt: r.at, correct: r.correct, assisted: r.assisted });
+  return out;
+}
+
+function buildItemQuestions(topicId: string, variant: Variant): Built[] {
   const db = getDb();
   const approved = db.select().from(items).where(and(eq(items.topicId, topicId), eq(items.status, "approved"))).orderBy(asc(items.createdAt)).all();
   if (!approved.length) throw new AppError("no_tasks", 409);
-  const k = seed % approved.length;
-  const picked = [...approved.slice(k), ...approved.slice(0, k)].slice(0, 5);
+  const picked = pickItems(approved, itemHistory(topicId), variant);
   return picked.map((it) => {
     const c = db.select({ pageNo: chunks.pageNo, documentId: chunks.documentId, documentName: documents.originalName }).from(chunks).innerJoin(documents, eq(documents.id, chunks.documentId)).where(eq(chunks.id, it.chunkId)).get();
     const source = c ? { ...c, chunkId: it.chunkId } : null;
     return {
       kind: "item",
-      public: { kind: "item", prompt: it.prompt, options: it.options.map((label, i) => ({ id: String(i), label })), source, modelDraftApproved: true },
+      public: { kind: "item", prompt: it.prompt, options: it.options.map((label, i) => ({ id: String(i), label })), source, itemId: it.id, itemOrigin: it.origin },
       answer: { index: it.answerIndex },
-      solution: { steps: [], quote: it.quote, source, correctLabel: it.options[it.answerIndex] },
+      solution: {
+        steps: [],
+        quote: it.quote,
+        source,
+        correctLabel: it.options[it.answerIndex],
+        ...(it.origin === "cloze" ? { hintKey: "hint.firstLetter", hintParams: { letter: it.options[it.answerIndex].charAt(0).toUpperCase() } } : {}),
+      },
       chunkId: it.chunkId,
     };
   });
@@ -112,10 +133,11 @@ export function createSession(topicId: string, opts: { format?: Format; kind: "n
     const prev = db.select().from(sessions).where(eq(sessions.id, opts.previousId)).get();
     if (!prev || prev.topicId !== topicId) throw new AppError("previous_mismatch", 409);
   }
-  format = format ?? latestStartFormat() ?? "text";
+  // question cards look the same in every format: a choice would only distort the format comparison
+  format = topic.scaleDenominator ? (format ?? latestStartFormat() ?? "text") : "text";
   // 0 for the first unit of a topic (base set "4 cm" as in the mockup), new numbers afterwards
   const seed = db.select({ n: sql<number>`count(*)` }).from(sessions).where(eq(sessions.topicId, topicId)).get()?.n ?? 0;
-  const built = topic.scaleDenominator ? buildScaleQuestions(topicId, variant, seed).built : buildItemQuestions(topicId, seed);
+  const built = topic.scaleDenominator ? buildScaleQuestions(topicId, variant, seed).built : buildItemQuestions(topicId, variant);
   const id = newId();
   const t = now();
   db.transaction((tx) => {
@@ -158,6 +180,8 @@ export function getSessionView(id: string) {
       formatSwitched: s.formatSwitched,
       startedAt: s.startedAt,
       finishedAt: s.finishedAt,
+      /** question cards instead of a calculation template: no format choice */
+      cards: !topic.scaleDenominator,
       helpAllowed: s.variant !== "retry_unaided",
       previousId: s.previousId,
     },
@@ -235,7 +259,7 @@ export function requestHelp(questionId: string, kind: "hint" | "solution" | "evi
     db.insert(helpEvents).values({ questionId, kind, createdAt: now() }).run();
   }
   const sol = q.solution as Record<string, unknown>;
-  if (kind === "hint") return { kind, hintKey: sol.hintKey ?? "hint.generic", assisted: !answered };
+  if (kind === "hint") return { kind, hintKey: sol.hintKey ?? "hint.generic", hintParams: sol.hintParams ?? {}, assisted: !answered };
   if (kind === "evidence") return { kind, quote: sol.quote, source: sol.source, assisted: !answered };
   return { kind, expected: q.answer, steps: sol.steps, correctLabel: sol.correctLabel ?? null, assisted: !answered };
 }
@@ -301,7 +325,12 @@ function finishRound(tx: ReturnType<typeof getDb>, s: SessionRow, questionIds: s
   const stage = (s.kind === "review" && review ? review.stage : 0) as Stage;
   const round = { kind: s.kind, correct, total: ats.length, stage, confidentError, assisted };
   const d = decide(round);
-  const reason = reasonFor(round);
+  let reason: string = reasonFor(round);
+  if (d.action === "switch_format" && !getTopic(s.topicId).scaleDenominator) {
+    // question cards have only one format: repeat the open tasks instead
+    d.action = "simplify";
+    reason = "below_80_cards";
+  }
   const due = computeDueAt(new Date(t), d.stage).getTime();
   const suggestedFormat = d.action === "switch_format" ? alternativeFormat(s.format, measuredPreference(s.topicId, s.level)) : null;
   tx.update(sessions).set({ finishedAt: t, assisted }).where(eq(sessions.id, s.id)).run();
@@ -358,6 +387,7 @@ function roundView(s: SessionRow, d: typeof decisions.$inferSelect) {
 export function switchFormat(sessionId: string, format: Format) {
   const s = getSessionRow(sessionId);
   if (s.finishedAt) throw new AppError("session_finished", 409);
+  if (!getTopic(s.topicId).scaleDenominator) return getSessionView(s.id);
   const db = getDb();
   const qIds = db.select({ id: questions.id }).from(questions).where(eq(questions.sessionId, s.id)).all().map((q) => q.id);
   const anyAnswered = qIds.length ? !!db.select().from(attempts).where(inArray(attempts.questionId, qIds)).get() : false;

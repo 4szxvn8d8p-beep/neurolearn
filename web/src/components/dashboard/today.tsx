@@ -95,8 +95,12 @@ export function Today() {
   const primaryText = t(`home.primary.${p.type}Text`, {
     topic: "topicTitle" in p ? p.topicTitle : "",
     area: "areaTitle" in p ? p.areaTitle : "",
-    action: p.type === "next_step" ? tk(`action.${p.action}`) : "",
+    action: p.type === "next_step" ? tk(`${p.cards ? "cards.action" : "action"}.${p.action}`) : "",
   });
+
+  // why exactly this step: from the measured result, or the time since the last unit
+  const reasonText = (cards: boolean, r: string) => tk(`${cards ? "cards.reason" : "reason"}.${r === "confident_error" ? "confident_error_short" : r}`);
+  const primaryReason = p.type === "next_step" ? reasonText(p.cards, p.reason) : null;
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -128,6 +132,11 @@ export function Today() {
           <p className="eyebrow text-[#9fd8c9]">{t("home.nextStep")}</p>
           <h2 className="mt-1 text-[1.375rem] font-bold leading-snug text-white">{t(`home.primary.${p.type}`)}</h2>
           <p className="mt-1 text-[0.9375rem] text-white/80">{primaryText}</p>
+          {primaryReason ? (
+            <p className="mt-2 text-[0.875rem] text-white/80" data-testid="primary-reason">
+              <span className="font-bold text-white">{t("home.whyNow")}</span> {primaryReason}
+            </p>
+          ) : null}
           <div className="min-h-5 flex-1" aria-hidden />
           <Button size="lg" variant="white" onClick={primaryAction} disabled={busy} className="w-full sm:w-auto sm:self-start" data-testid="primary-action">
             <PrimaryIcon aria-hidden />
@@ -199,10 +208,11 @@ export function Today() {
 
           {data.recommendation ? (
             <CardSection id="h-reco" title={t("home.recommendation")} action={<Lightbulb className="size-5 text-hint" aria-hidden />}>
-              <p className="font-semibold">{tk(`action.${data.recommendation.action}`)}</p>
+              <p className="font-semibold">{tk(`${data.recommendation.cards ? "cards.action" : "action"}.${data.recommendation.action}`)}</p>
               <p className="mt-1 text-[0.9375rem] text-muted">
-                {data.recommendation.topicTitle} · {t(data.recommendation.reason === "confident_error" ? "reason.confident_error_short" : `reason.${data.recommendation.reason}` as never)}
+                {data.recommendation.topicTitle} · {reasonText(data.recommendation.cards, data.recommendation.reason)}
               </p>
+              <p className="mt-1 text-[0.875rem] text-muted">{t("home.basis", { a: data.recommendation.correct, b: data.recommendation.total })}</p>
             </CardSection>
           ) : null}
         </div>
